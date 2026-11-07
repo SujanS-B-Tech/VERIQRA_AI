@@ -38,7 +38,7 @@ def get_health_status() -> HealthResponse:
         modules={
             "module_1_foundation": "active",
             "module_2_auth": "active",
-            "module_3_guidelines": "pending",
+            "module_3_guidelines": "active",
             "module_4_submission": "pending",
             "module_5_claimguard": "pending",
             "module_6_repair": "pending",

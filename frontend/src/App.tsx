@@ -3,6 +3,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { AppLayout } from './components/layout/AppLayout';
 import { FoundationDashboard } from './pages/FoundationDashboard';
 import { UserManagementPage } from './pages/UserManagementPage';
+import { WorkspacePage } from './pages/WorkspacePage';
 import { AuthModal } from './components/auth/AuthModal';
 import { UserProfileModal } from './components/auth/UserProfileModal';
 import { api, ApiError } from './services/api';
@@ -10,7 +11,7 @@ import type { HealthResponse } from './types/api';
 
 function MainApp() {
   const { isAuthenticated } = useAuth();
-  const [activeView, setActiveView] = useState<'foundation' | 'users'>('foundation');
+  const [activeView, setActiveView] = useState<'foundation' | 'users' | 'workspaces'>('foundation');
   const [healthData, setHealthData] = useState<HealthResponse | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -38,11 +39,11 @@ function MainApp() {
   }, [fetchHealth]);
 
   const handleSelectView = (viewId: string) => {
-    if (viewId === 'users' && !isAuthenticated) {
+    if ((viewId === 'users' || viewId === 'workspaces') && !isAuthenticated) {
       setIsAuthModalOpen(true);
       return;
     }
-    if (viewId === 'foundation' || viewId === 'users') {
+    if (viewId === 'foundation' || viewId === 'users' || viewId === 'workspaces') {
       setActiveView(viewId);
     }
   };
@@ -76,8 +77,10 @@ function MainApp() {
             onRefresh={fetchHealth}
             onNavigateToUsers={() => handleSelectView('users')}
           />
-        ) : (
+        ) : activeView === 'users' ? (
           <UserManagementPage />
+        ) : (
+          <WorkspacePage />
         )}
       </AppLayout>
 

@@ -33,7 +33,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { id: 'foundation', label: 'Platform Foundation', module: 1, icon: Layers, status: 'active' },
   { id: 'users', label: 'Auth & User Management', module: 2, icon: ShieldCheck, status: 'active' },
-  { id: 'guidelines', label: 'Brand & Guidelines', module: 3, icon: Building2, status: 'locked' },
+  { id: 'workspaces', label: 'Brand & Guidelines', module: 3, icon: Building2, status: 'active' },
   { id: 'submission', label: 'Content Submission', module: 4, icon: FileText, status: 'locked' },
   { id: 'claimguard', label: 'ClaimGuard Engine', module: 5, icon: SearchCheck, status: 'locked' },
   { id: 'repair', label: 'Smart Brand Repair', module: 6, icon: Wrench, status: 'locked' },
@@ -66,7 +66,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentView, onSelectView }) =
             <div className="flex items-center gap-2">
               <span className="font-bold text-base text-ivory-50 tracking-tight">VERIQRA AI</span>
               <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-copper-900/60 text-copper-300 border border-copper-700/50">
-                v0.2
+                v0.3
               </span>
             </div>
             <p className="text-[11px] text-charcoal-300 font-medium">Brand Integrity Platform</p>

@@ -7,6 +7,15 @@ import type {
   LoginCredentials,
   RegisterData,
   TokenResponse,
+  Workspace,
+  WorkspaceMember,
+  WorkspaceRole,
+  BrandGuideline,
+  GuidelineRule,
+  ApprovedFact,
+  TerminologyRule,
+  Disclaimer,
+  BrandAsset,
 } from '../types/api';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '';
@@ -51,6 +60,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     headers.set('Authorization', `Bearer ${activeToken}`);
   }
 
+  // Do not set Content-Type if body is FormData
   if (options.body && typeof options.body === 'string' && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
@@ -59,6 +69,10 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     ...options,
     headers,
   });
+
+  if (response.status === 204) {
+    return null as unknown as T;
+  }
 
   const contentType = response.headers.get('content-type');
   const isJson = contentType && contentType.includes('application/json');
@@ -136,7 +150,7 @@ export const api = {
     });
   },
 
-  // User Management (Admin / Brand Manager)
+  // User Management
   getUsers(): Promise<User[]> {
     return request<User[]>('/api/v1/auth/users');
   },
@@ -162,7 +176,6 @@ export const api = {
     });
   },
 
-  // Role Access Verification Probes
   testRoleAccess(role: UserRole): Promise<{ status: string; role: string; message: string }> {
     const endpointMap: Record<UserRole, string> = {
       admin: '/api/v1/auth/test/admin-only',
@@ -171,5 +184,171 @@ export const api = {
       reviewer: '/api/v1/auth/test/reviewer-only',
     };
     return request<{ status: string; role: string; message: string }>(endpointMap[role]);
+  },
+
+  // --- Module 3: Workspaces & Brand Guidelines ---
+
+  getWorkspaces(): Promise<Workspace[]> {
+    return request<Workspace[]>('/api/v1/workspaces');
+  },
+
+  createWorkspace(data: { name: string; description?: string; industry?: string; website?: string }): Promise<Workspace> {
+    return request<Workspace>('/api/v1/workspaces', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  getWorkspace(workspaceId: string): Promise<Workspace> {
+    return request<Workspace>(`/api/v1/workspaces/${workspaceId}`);
+  },
+
+  updateWorkspace(workspaceId: string, data: Partial<Workspace>): Promise<Workspace> {
+    return request<Workspace>(`/api/v1/workspaces/${workspaceId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
+  },
+
+  archiveWorkspace(workspaceId: string): Promise<Workspace> {
+    return request<Workspace>(`/api/v1/workspaces/${workspaceId}/archive`, {
+      method: 'PATCH',
+    });
+  },
+
+  getWorkspaceMembers(workspaceId: string): Promise<WorkspaceMember[]> {
+    return request<WorkspaceMember[]>(`/api/v1/workspaces/${workspaceId}/members`);
+  },
+
+  assignWorkspaceMember(workspaceId: string, userId: string, role: WorkspaceRole): Promise<WorkspaceMember> {
+    return request<WorkspaceMember>(`/api/v1/workspaces/${workspaceId}/members`, {
+      method: 'POST',
+      body: JSON.stringify({ user_id: userId, role }),
+    });
+  },
+
+  removeWorkspaceMember(workspaceId: string, userId: string): Promise<void> {
+    return request<void>(`/api/v1/workspaces/${workspaceId}/members/${userId}`, {
+      method: 'DELETE',
+    });
+  },
+
+  // Guidelines
+  getGuidelines(workspaceId: string): Promise<BrandGuideline[]> {
+    return request<BrandGuideline[]>(`/api/v1/workspaces/${workspaceId}/guidelines`);
+  },
+
+  createGuideline(workspaceId: string, data: { name: string; version?: string; effective_from?: string }): Promise<BrandGuideline> {
+    return request<BrandGuideline>(`/api/v1/workspaces/${workspaceId}/guidelines`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  addGuidelineRule(workspaceId: string, guidelineId: string, data: Partial<GuidelineRule>): Promise<GuidelineRule> {
+    return request<GuidelineRule>(`/api/v1/workspaces/${workspaceId}/guidelines/${guidelineId}/rules`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  // Approved Facts
+  getFacts(workspaceId: string, onlyVerified = false): Promise<ApprovedFact[]> {
+    return request<ApprovedFact[]>(`/api/v1/workspaces/${workspaceId}/facts?only_verified=${onlyVerified}`);
+  },
+
+  createFact(workspaceId: string, data: Partial<ApprovedFact>): Promise<ApprovedFact> {
+    return request<ApprovedFact>(`/api/v1/workspaces/${workspaceId}/facts`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  updateFact(workspaceId: string, factId: string, data: Partial<ApprovedFact>): Promise<ApprovedFact> {
+    return request<ApprovedFact>(`/api/v1/workspaces/${workspaceId}/facts/${factId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
+  },
+
+  deleteFact(workspaceId: string, factId: string): Promise<void> {
+    return request<void>(`/api/v1/workspaces/${workspaceId}/facts/${factId}`, {
+      method: 'DELETE',
+    });
+  },
+
+  // Terminology
+  getTerms(workspaceId: string): Promise<TerminologyRule[]> {
+    return request<TerminologyRule[]>(`/api/v1/workspaces/${workspaceId}/terms`);
+  },
+
+  createTerm(workspaceId: string, data: Partial<TerminologyRule>): Promise<TerminologyRule> {
+    return request<TerminologyRule>(`/api/v1/workspaces/${workspaceId}/terms`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  updateTerm(workspaceId: string, termId: string, data: Partial<TerminologyRule>): Promise<TerminologyRule> {
+    return request<TerminologyRule>(`/api/v1/workspaces/${workspaceId}/terms/${termId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
+  },
+
+  deleteTerm(workspaceId: string, termId: string): Promise<void> {
+    return request<void>(`/api/v1/workspaces/${workspaceId}/terms/${termId}`, {
+      method: 'DELETE',
+    });
+  },
+
+  // Disclaimers
+  getDisclaimers(workspaceId: string): Promise<Disclaimer[]> {
+    return request<Disclaimer[]>(`/api/v1/workspaces/${workspaceId}/disclaimers`);
+  },
+
+  createDisclaimer(workspaceId: string, data: Partial<Disclaimer>): Promise<Disclaimer> {
+    return request<Disclaimer>(`/api/v1/workspaces/${workspaceId}/disclaimers`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  updateDisclaimer(workspaceId: string, disclaimerId: string, data: Partial<Disclaimer>): Promise<Disclaimer> {
+    return request<Disclaimer>(`/api/v1/workspaces/${workspaceId}/disclaimers/${disclaimerId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
+  },
+
+  deleteDisclaimer(workspaceId: string, disclaimerId: string): Promise<void> {
+    return request<void>(`/api/v1/workspaces/${workspaceId}/disclaimers/${disclaimerId}`, {
+      method: 'DELETE',
+    });
+  },
+
+  // Assets
+  getAssets(workspaceId: string): Promise<BrandAsset[]> {
+    return request<BrandAsset[]>(`/api/v1/workspaces/${workspaceId}/assets`);
+  },
+
+  createAsset(workspaceId: string, data: Partial<BrandAsset>): Promise<BrandAsset> {
+    return request<BrandAsset>(`/api/v1/workspaces/${workspaceId}/assets`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  uploadAsset(workspaceId: string, formData: FormData): Promise<BrandAsset> {
+    return request<BrandAsset>(`/api/v1/workspaces/${workspaceId}/assets/upload`, {
+      method: 'POST',
+      body: formData,
+    });
+  },
+
+  deleteAsset(workspaceId: string, assetId: string): Promise<void> {
+    return request<void>(`/api/v1/workspaces/${workspaceId}/assets/${assetId}`, {
+      method: 'DELETE',
+    });
   },
 };

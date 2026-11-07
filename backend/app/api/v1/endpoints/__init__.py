@@ -1,3 +1,3 @@
-from app.api.v1.endpoints import health, auth
+from app.api.v1.endpoints import health, auth, workspaces
 
-__all__ = ["health", "auth"]
+__all__ = ["health", "auth", "workspaces"]

@@ -43,7 +43,12 @@ export const TopBar: React.FC<TopBarProps> = ({
     content_creator: 'charcoal',
   };
 
-  const viewBreadcrumb = currentView === 'users' ? 'Module 2: Authentication & User RBAC' : 'Module 1: Foundation & Architecture';
+  const viewBreadcrumb =
+    currentView === 'workspaces'
+      ? 'Module 3: Brand Workspaces & Guidelines'
+      : currentView === 'users'
+      ? 'Module 2: Authentication & User RBAC'
+      : 'Module 1: Foundation & Architecture';
 
   return (
     <header className="h-16 border-b border-charcoal-800 bg-charcoal-900/90 backdrop-blur-sm px-6 flex items-center justify-between sticky top-0 z-10 select-none">
