@@ -1,0 +1,62 @@
+# Veriqra AI - Root .gitignore
+
+# Dependencies
+node_modules/
+backend/venv/
+backend/.venv/
+env/
+venv/
+ENV/
+
+# Python cache & artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# Node & Vite artifacts
+dist/
+dist-ssr/
+*.local
+.npm
+.eslintcache
+
+# Environment variables (allow .env.example)
+.env
+*.env
+!.env.example
+frontend/.env
+backend/.env
+!frontend/.env.example
+!backend/.env.example
+
+# Database & local storage
+*.sqlite
+*.sqlite3
+*.db
+local_storage/
+uploads/
+
+# IDE & Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
