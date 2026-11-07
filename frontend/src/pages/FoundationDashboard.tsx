@@ -23,6 +23,7 @@ interface FoundationDashboardProps {
   isLoading: boolean;
   error: string | null;
   onRefresh: () => void;
+  onNavigateToUsers?: () => void;
 }
 
 export const FoundationDashboard: React.FC<FoundationDashboardProps> = ({
@@ -349,13 +350,13 @@ export const FoundationDashboard: React.FC<FoundationDashboardProps> = ({
               Sequential development modules per hackathon rules. Only Module 1 is currently active.
             </CardDescription>
           </div>
-          <Badge variant="forest">1 / 11 Modules Ready</Badge>
+          <Badge variant="forest">2 / 11 Modules Ready</Badge>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {[
               { num: 1, name: 'Project Foundation & Architecture', status: 'active', desc: 'Core framework, DB, CORS, error handling, layout' },
-              { num: 2, name: 'Authentication & User Management', status: 'pending', desc: 'JWT, password hashing, role-based access' },
+              { num: 2, name: 'Authentication & User Management', status: 'active', desc: 'JWT, bcrypt hashing, 4-tier RBAC, demo accounts' },
               { num: 3, name: 'Brand Workspace & Guidelines', status: 'pending', desc: 'Tone, approved terminology, visual rules' },
               { num: 4, name: 'Content Submission & Processing', status: 'pending', desc: 'PDF, DOCX, text parsing, OCR extraction' },
               { num: 5, name: 'ClaimGuard AI Verification', status: 'pending', desc: 'Deterministic & RAG factual claim validation' },

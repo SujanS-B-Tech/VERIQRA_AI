@@ -1,3 +1,5 @@
+export * from './auth';
+
 export interface DatabaseHealthStatus {
   status: 'connected' | 'disconnected';
   dialect: string;
@@ -39,4 +41,3 @@ export interface ApiErrorResponse {
   success: false;
   error: ApiErrorDetail;
 }
-

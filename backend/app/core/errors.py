@@ -50,6 +50,24 @@ class BadRequestError(AppException):
         )
 
 
+class UnauthorizedError(AppException):
+    def __init__(self, message: str = "Authentication credentials are invalid or missing."):
+        super().__init__(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            code="UNAUTHORIZED",
+            message=message,
+        )
+
+
+class ForbiddenError(AppException):
+    def __init__(self, message: str = "You do not have permission to perform this action."):
+        super().__init__(
+            status_code=status.HTTP_403_FORBIDDEN,
+            code="FORBIDDEN",
+            message=message,
+        )
+
+
 def create_error_response(
     status_code: int,
     code: str,

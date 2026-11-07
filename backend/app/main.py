@@ -2,17 +2,24 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
-from app.core.database import check_database_connection
+from app.core.database import check_database_connection, engine, SessionLocal, Base
 from app.core.errors import register_error_handlers
 from app.api.v1.api import api_router
+from app.models import user  # Ensure models are imported for metadata
+from app.services.user_service import seed_default_users
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup: verify database connection status
+    # Startup: ensure tables exist and seed demo accounts
+    Base.metadata.create_all(bind=engine)
+    with SessionLocal() as db_session:
+        seed_default_users(db_session)
+    
     db_health = check_database_connection()
     print(f"[{settings.PROJECT_NAME}] Starting in {settings.ENVIRONMENT} mode...")
     print(f"[{settings.PROJECT_NAME}] Database status: {db_health['status']} ({db_health['dialect']})")
+    print(f"[{settings.PROJECT_NAME}] Default governance user accounts verified.")
     yield
     # Shutdown logic
     print(f"[{settings.PROJECT_NAME}] Shutting down cleanly.")

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useAuth } from '../../context/AuthContext';
 import {
   Layers,
   ShieldCheck,
@@ -14,6 +15,12 @@ import {
   Lock,
 } from 'lucide-react';
 import { Badge } from '../ui/Badge';
+import type { UserRole } from '../../types/api';
+
+interface SidebarProps {
+  currentView: string;
+  onSelectView: (view: string) => void;
+}
 
 interface NavItem {
   id: string;
@@ -25,7 +32,7 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { id: 'foundation', label: 'Platform Foundation', module: 1, icon: Layers, status: 'active' },
-  { id: 'auth', label: 'Auth & User Management', module: 2, icon: ShieldCheck, status: 'locked' },
+  { id: 'users', label: 'Auth & User Management', module: 2, icon: ShieldCheck, status: 'active' },
   { id: 'guidelines', label: 'Brand & Guidelines', module: 3, icon: Building2, status: 'locked' },
   { id: 'submission', label: 'Content Submission', module: 4, icon: FileText, status: 'locked' },
   { id: 'claimguard', label: 'ClaimGuard Engine', module: 5, icon: SearchCheck, status: 'locked' },
@@ -37,7 +44,16 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'visual', label: 'Visual Governance', module: 11, icon: Eye, status: 'locked' },
 ];
 
-export const Sidebar: React.FC = () => {
+export const Sidebar: React.FC<SidebarProps> = ({ currentView, onSelectView }) => {
+  const { user } = useAuth();
+
+  const roleVariantMap: Record<UserRole, 'forest' | 'copper' | 'success' | 'charcoal'> = {
+    admin: 'forest',
+    brand_manager: 'copper',
+    reviewer: 'success',
+    content_creator: 'charcoal',
+  };
+
   return (
     <aside className="w-72 bg-charcoal-900 border-r border-charcoal-800 flex flex-col h-screen select-none shrink-0">
       {/* Brand Header */}
@@ -50,7 +66,7 @@ export const Sidebar: React.FC = () => {
             <div className="flex items-center gap-2">
               <span className="font-bold text-base text-ivory-50 tracking-tight">VERIQRA AI</span>
               <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-copper-900/60 text-copper-300 border border-copper-700/50">
-                v0.1
+                v0.2
               </span>
             </div>
             <p className="text-[11px] text-charcoal-300 font-medium">Brand Integrity Platform</p>
@@ -69,50 +85,82 @@ export const Sidebar: React.FC = () => {
 
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
-          const isActive = item.status === 'active';
+          const isModuleActive = item.status === 'active';
+          const isSelected = currentView === item.id;
 
           return (
-            <div
+            <button
               key={item.id}
-              className={`flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-colors ${
-                isActive
-                  ? 'bg-forest-900/70 text-forest-200 border border-forest-700/60'
-                  : 'text-charcoal-400 hover:text-charcoal-200 hover:bg-charcoal-850/50 cursor-not-allowed opacity-75'
-              }`}
+              disabled={!isModuleActive}
+              onClick={() => isModuleActive && onSelectView(item.id)}
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-colors text-left ${isSelected
+                  ? 'bg-forest-900/80 text-forest-100 border border-forest-700/70 shadow-sm'
+                  : isModuleActive
+                    ? 'text-ivory-200 hover:bg-charcoal-850 hover:text-ivory-50'
+                    : 'text-charcoal-500 cursor-not-allowed opacity-60'
+                }`}
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                <Icon className={`w-4 h-4 flex-shrink-0 ${isActive ? 'text-forest-400' : 'text-charcoal-500'}`} />
+                <Icon
+                  className={`w-4 h-4 flex-shrink-0 ${isSelected
+                      ? 'text-forest-400'
+                      : isModuleActive
+                        ? 'text-charcoal-300'
+                        : 'text-charcoal-600'
+                    }`}
+                />
                 <span className="truncate">{item.label}</span>
               </div>
               <div>
-                {isActive ? (
-                  <Badge variant="forest" size="sm">
+                {isModuleActive ? (
+                  <Badge variant={isSelected ? 'forest' : 'charcoal'} size="sm">
                     M{item.module} Active
                   </Badge>
                 ) : (
-                  <span className="flex items-center gap-1 text-[10px] text-charcoal-500">
+                  <span className="flex items-center gap-1 text-[10px] text-charcoal-600 font-mono">
                     <Lock className="w-2.5 h-2.5" />
                     <span>M{item.module}</span>
                   </span>
                 )}
               </div>
-            </div>
+            </button>
           );
         })}
       </div>
 
-      {/* Developer & Hackathon Card */}
-      <div className="p-4 border-t border-charcoal-800 bg-charcoal-950/40">
-        <div className="rounded-lg bg-charcoal-850 p-3 border border-charcoal-750 space-y-1.5">
+      {/* Current Active Session & Developer Card */}
+      <div className="p-4 border-t border-charcoal-800 bg-charcoal-950/40 space-y-2.5">
+        {user ? (
+          <div className="rounded-lg bg-charcoal-900 p-2.5 border border-charcoal-750 flex items-center justify-between">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-6 h-6 rounded-full bg-forest-800 text-ivory-50 text-[10px] font-bold flex items-center justify-center shrink-0">
+                {user.full_name.charAt(0).toUpperCase()}
+              </div>
+              <div className="truncate text-left">
+                <p className="text-xs font-semibold text-ivory-100 truncate">{user.full_name}</p>
+                <p className="text-[10px] text-charcoal-400 font-mono truncate">{user.email}</p>
+              </div>
+            </div>
+            <Badge variant={roleVariantMap[user.role]} size="sm">
+              {user.role.replace('_', ' ')}
+            </Badge>
+          </div>
+        ) : (
+          <div className="rounded-lg bg-charcoal-900/60 p-2.5 border border-charcoal-800 text-[11px] text-charcoal-400 flex items-center justify-between">
+            <span>Session: Guest</span>
+            <Badge variant="charcoal" size="sm">Not Signed In</Badge>
+          </div>
+        )}
+
+        <div className="rounded-lg bg-charcoal-850 p-2.5 border border-charcoal-750 space-y-1">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] uppercase font-bold tracking-wider text-charcoal-400">Project Lead</span>
+            <span className="text-[10px] uppercase font-bold tracking-wider text-charcoal-400">Developer</span>
             <Badge variant="copper" size="sm">Round 2</Badge>
           </div>
           <p className="text-xs font-semibold text-ivory-100">Sujan S</p>
-          <p className="text-[11px] text-charcoal-400 truncate">Inkloom AI Hackathon</p>
+          <p className="text-[10px] text-charcoal-400 truncate">Inkloom AI Hackathon</p>
         </div>
       </div>
     </aside>
   );
 };
-
