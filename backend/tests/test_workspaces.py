@@ -262,3 +262,4 @@ def test_cross_workspace_access_enforcement(client):
     forbidden_res = client.get(f"/api/v1/workspaces/{target_ws_id}", headers=creator_headers)
     assert forbidden_res.status_code == 403
     assert forbidden_res.json()["error"]["code"] == "FORBIDDEN"
+

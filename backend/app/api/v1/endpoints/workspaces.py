@@ -449,3 +449,4 @@ def delete_asset(
     workspace_service.check_user_workspace_access(db, workspace_id, current_user, require_manager=True)
     workspace_service.delete_brand_asset(db, asset_id)
     return None
+

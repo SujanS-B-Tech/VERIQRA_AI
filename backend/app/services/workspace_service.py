@@ -797,3 +797,4 @@ def seed_default_workspaces(db: Session, admin_user: User) -> None:
         )
         db.add(f2)
         db.commit()
+

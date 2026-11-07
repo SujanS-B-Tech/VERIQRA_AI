@@ -264,3 +264,4 @@ class BrandAsset(Base, TimestampMixin):
 
     def __repr__(self) -> str:
         return f"<BrandAsset {self.name} ({self.asset_type.value})>"
+
