@@ -79,3 +79,4 @@ export interface CreateTextSubmissionPayload {
   channel: ContentChannel;
   raw_text: string;
 }
+

@@ -116,3 +116,4 @@ class ContentSegment(Base, TimestampMixin):
 
     def __repr__(self) -> str:
         return f"<ContentSegment #{self.segment_index} ({self.segment_type.value}, p.{self.page_number})>"
+

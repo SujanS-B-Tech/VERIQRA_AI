@@ -539,3 +539,4 @@ def parse_document(file_path: str, filename: str, mime_type: str = "") -> Parsed
             is_successful=False,
             error=f"Unsupported document format: '{ext}'. Supported formats are: PDF, DOCX, TXT, MD, PNG, JPG, WEBP.",
         )
+
