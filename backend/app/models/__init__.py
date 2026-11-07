@@ -19,6 +19,14 @@ from app.models.workspace import (
     DisclaimerType,
     AssetType,
 )
+from app.models.submission import (
+    ContentSubmission,
+    ContentSegment,
+    SubmissionStatus,
+    SubmissionType,
+    ContentChannel,
+    SegmentType,
+)
 
 __all__ = [
     "Base",
@@ -41,4 +49,10 @@ __all__ = [
     "TermType",
     "DisclaimerType",
     "AssetType",
+    "ContentSubmission",
+    "ContentSegment",
+    "SubmissionStatus",
+    "SubmissionType",
+    "ContentChannel",
+    "SegmentType",
 ]

@@ -102,6 +102,7 @@ class Workspace(Base, TimestampMixin):
     terms = relationship("TerminologyRule", back_populates="workspace", cascade="all, delete-orphan")
     disclaimers = relationship("Disclaimer", back_populates="workspace", cascade="all, delete-orphan")
     assets = relationship("BrandAsset", back_populates="workspace", cascade="all, delete-orphan")
+    submissions = relationship("ContentSubmission", back_populates="workspace", cascade="all, delete-orphan")
 
     def __repr__(self) -> str:
         return f"<Workspace {self.name} ({self.slug})>"

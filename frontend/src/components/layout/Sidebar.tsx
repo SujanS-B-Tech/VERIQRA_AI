@@ -34,7 +34,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'foundation', label: 'Platform Foundation', module: 1, icon: Layers, status: 'active' },
   { id: 'users', label: 'Auth & User Management', module: 2, icon: ShieldCheck, status: 'active' },
   { id: 'workspaces', label: 'Brand & Guidelines', module: 3, icon: Building2, status: 'active' },
-  { id: 'submission', label: 'Content Submission', module: 4, icon: FileText, status: 'locked' },
+  { id: 'submission', label: 'Content Submission', module: 4, icon: FileText, status: 'active' },
   { id: 'claimguard', label: 'ClaimGuard Engine', module: 5, icon: SearchCheck, status: 'locked' },
   { id: 'repair', label: 'Smart Brand Repair', module: 6, icon: Wrench, status: 'locked' },
   { id: 'review', label: 'Review & Approval', module: 7, icon: UserCheck, status: 'locked' },

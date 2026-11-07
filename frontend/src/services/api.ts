@@ -17,6 +17,11 @@ import type {
   Disclaimer,
   BrandAsset,
 } from '../types/api';
+import type {
+  ContentSubmissionListResponse,
+  ContentSubmissionDetail,
+  CreateTextSubmissionPayload,
+} from '../types/submission';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '';
 const TOKEN_STORAGE_KEY = 'veriqra_access_token';
@@ -350,5 +355,75 @@ export const api = {
     return request<void>(`/api/v1/workspaces/${workspaceId}/assets/${assetId}`, {
       method: 'DELETE',
     });
+  },
+
+  // Content Submissions & Document Processing
+  getSubmissions(
+    workspaceId: string,
+    params: {
+      query?: string;
+      channel?: string;
+      status?: string;
+      submission_type?: string;
+      skip?: number;
+      limit?: number;
+    } = {}
+  ): Promise<ContentSubmissionListResponse> {
+    const searchParams = new URLSearchParams();
+    if (params.query) searchParams.set('query', params.query);
+    if (params.channel) searchParams.set('channel', params.channel);
+    if (params.status) searchParams.set('status', params.status);
+    if (params.submission_type) searchParams.set('submission_type', params.submission_type);
+    if (params.skip !== undefined) searchParams.set('skip', params.skip.toString());
+    if (params.limit !== undefined) searchParams.set('limit', params.limit.toString());
+
+    const qs = searchParams.toString();
+    const endpoint = `/api/v1/workspaces/${workspaceId}/submissions${qs ? `?${qs}` : ''}`;
+    return request<ContentSubmissionListResponse>(endpoint);
+  },
+
+  createDirectTextSubmission(
+    workspaceId: string,
+    payload: CreateTextSubmissionPayload
+  ): Promise<ContentSubmissionDetail> {
+    return request<ContentSubmissionDetail>(`/api/v1/workspaces/${workspaceId}/submissions/text`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  uploadSubmissionDocument(
+    workspaceId: string,
+    formData: FormData
+  ): Promise<ContentSubmissionDetail> {
+    return request<ContentSubmissionDetail>(`/api/v1/workspaces/${workspaceId}/submissions/upload`, {
+      method: 'POST',
+      body: formData,
+    });
+  },
+
+  getSubmissionDetail(workspaceId: string, submissionId: string): Promise<ContentSubmissionDetail> {
+    return request<ContentSubmissionDetail>(`/api/v1/workspaces/${workspaceId}/submissions/${submissionId}`);
+  },
+
+  retrySubmission(workspaceId: string, submissionId: string): Promise<ContentSubmissionDetail> {
+    return request<ContentSubmissionDetail>(
+      `/api/v1/workspaces/${workspaceId}/submissions/${submissionId}/retry`,
+      { method: 'POST' }
+    );
+  },
+
+  deleteSubmission(
+    workspaceId: string,
+    submissionId: string
+  ): Promise<{ message: string; submission_id: string }> {
+    return request<{ message: string; submission_id: string }>(
+      `/api/v1/workspaces/${workspaceId}/submissions/${submissionId}`,
+      { method: 'DELETE' }
+    );
+  },
+
+  getSubmissionDownloadUrl(workspaceId: string, submissionId: string): string {
+    return `${API_BASE_URL}/api/v1/workspaces/${workspaceId}/submissions/${submissionId}/download`;
   },
 };

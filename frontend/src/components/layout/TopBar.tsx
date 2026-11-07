@@ -44,7 +44,9 @@ export const TopBar: React.FC<TopBarProps> = ({
   };
 
   const viewBreadcrumb =
-    currentView === 'workspaces'
+    currentView === 'submission'
+      ? 'Module 4: Content Ingestion & Document Processing'
+      : currentView === 'workspaces'
       ? 'Module 3: Brand Workspaces & Guidelines'
       : currentView === 'users'
       ? 'Module 2: Authentication & User RBAC'

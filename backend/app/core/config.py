@@ -42,6 +42,20 @@ class Settings(BaseSettings):
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
 
+    # Document Ingestion & Storage Settings
+    MAX_SUBMISSION_FILE_SIZE: int = 20 * 1024 * 1024  # 20 MB max file size
+    SUBMISSION_UPLOAD_DIR: str = "uploads/submissions"
+    ALLOWED_SUBMISSION_EXTENSIONS: List[str] = [
+        ".pdf",
+        ".docx",
+        ".txt",
+        ".md",
+        ".png",
+        ".jpg",
+        ".jpeg",
+        ".webp",
+    ]
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
