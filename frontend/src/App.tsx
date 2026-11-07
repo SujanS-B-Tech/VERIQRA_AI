@@ -30,10 +30,10 @@ export function App() {
   const systemStatus = error
     ? 'unhealthy'
     : healthData
-    ? healthData.status
-    : isLoading
-    ? 'checking'
-    : 'unhealthy';
+      ? healthData.status
+      : isLoading
+        ? 'checking'
+        : 'unhealthy';
 
   return (
     <AppLayout
