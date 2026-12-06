@@ -1,9 +1,13 @@
+from datetime import datetime, timezone
 from typing import List
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Request, status
+from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
-from app.api.deps import get_db, get_current_user, require_role
-from app.core.security import create_access_token
-from app.models.user import User, UserRole
+from app.api.deps import get_db, get_current_user, require_role, security_scheme
+from app.core.config import settings
+from app.core.errors import BadRequestError, UnauthorizedError
+from app.core.security import create_access_token, decode_access_token, login_rate_limiter
+from app.models.user import User, UserRole, RevokedToken
 from app.schemas.user import (
     UserRegisterRequest,
     UserLoginRequest,
@@ -48,19 +52,54 @@ def register(
     summary="Authenticate and obtain JWT token",
 )
 def login(
+    request: Request,
     credentials: UserLoginRequest,
     db: Session = Depends(get_db),
 ) -> TokenResponse:
     """
     Authenticates user credentials and issues a signed JWT access token.
+    Enforces sliding-window rate limiting on failed login attempts per client IP and email.
     """
-    user = user_service.authenticate_user(db, credentials)
+    client_host = request.client.host if request.client else "unknown"
+    rate_key = f"{client_host}:{credentials.email.lower().strip()}"
+    login_rate_limiter.ensure_allowed(
+        rate_key,
+        max_attempts=settings.LOGIN_RATE_LIMIT_MAX_ATTEMPTS,
+        window_seconds=settings.LOGIN_RATE_LIMIT_WINDOW_SECONDS,
+    )
+    try:
+        user = user_service.authenticate_user(db, credentials)
+    except UnauthorizedError:
+        login_rate_limiter.record_failure(rate_key, settings.LOGIN_RATE_LIMIT_WINDOW_SECONDS)
+        raise
+    login_rate_limiter.clear(rate_key)
     access_token = create_access_token(data={"sub": user.id, "email": user.email, "role": user.role.value})
     return TokenResponse(
         access_token=access_token,
         token_type="bearer",
         user=UserResponse.model_validate(user),
     )
+
+
+@router.post(
+    "/logout",
+    summary="Revoke current JWT access token",
+)
+def logout(
+    credentials: HTTPAuthorizationCredentials = Depends(security_scheme),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Records the active token's jti in the revocation denylist."""
+    if credentials and credentials.credentials:
+        payload = decode_access_token(credentials.credentials)
+        jti = payload.get("jti") if payload else None
+        if jti and not db.query(RevokedToken).filter(RevokedToken.jti == jti).first():
+            exp_val = payload.get("exp") if payload else None
+            exp_dt = datetime.fromtimestamp(exp_val, tz=timezone.utc) if isinstance(exp_val, (int, float)) else None
+            db.add(RevokedToken(jti=jti, user_id=current_user.id, expires_at=exp_dt))
+            db.commit()
+    return {"message": "Signed out and session token revoked."}
 
 
 @router.get(
@@ -135,10 +174,12 @@ def create_user_by_admin(
 def update_role(
     user_id: str,
     role_in: UserRoleUpdateRequest,
-    _: User = Depends(require_role(UserRole.ADMIN)),
+    current_user: User = Depends(require_role(UserRole.ADMIN)),
     db: Session = Depends(get_db),
 ) -> UserResponse:
     """Assigns or updates role for an existing user."""
+    if user_id == current_user.id and role_in.role != UserRole.ADMIN:
+        raise BadRequestError("Administrators cannot demote their own active administrator role.")
     updated = user_service.update_user_role(db, user_id, role_in.role)
     return UserResponse.model_validate(updated)
 
@@ -151,10 +192,12 @@ def update_role(
 def toggle_status(
     user_id: str,
     status_in: UserStatusUpdateRequest,
-    _: User = Depends(require_role(UserRole.ADMIN)),
+    current_user: User = Depends(require_role(UserRole.ADMIN)),
     db: Session = Depends(get_db),
 ) -> UserResponse:
     """Toggles active status for an existing user account."""
+    if user_id == current_user.id and not status_in.is_active:
+        raise BadRequestError("Administrators cannot deactivate their own active account.")
     updated = user_service.update_user_status(db, user_id, status_in.is_active)
     return UserResponse.model_validate(updated)
 

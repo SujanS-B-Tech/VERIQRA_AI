@@ -1,8 +1,9 @@
 from datetime import datetime, timezone
-from fastapi import APIRouter, Query, status
+from typing import Literal
+from fastapi import APIRouter, Query
 from app.core.config import settings
 from app.core.database import check_database_connection
-from app.core.errors import BadRequestError, ResourceNotFoundError
+from app.core.errors import BadRequestError, ForbiddenError, ResourceNotFoundError
 from app.schemas.health import HealthResponse, DatabaseHealthStatus, SystemInfo
 
 router = APIRouter()
@@ -40,13 +41,13 @@ def get_health_status() -> HealthResponse:
             "module_2_auth": "active",
             "module_3_guidelines": "active",
             "module_4_submission": "active",
-            "module_5_claimguard": "pending",
-            "module_6_repair": "pending",
-            "module_7_review": "pending",
-            "module_8_audit": "pending",
-            "module_9_passport": "pending",
-            "module_10_intelligence": "pending",
-            "module_11_visual_governance": "pending",
+            "module_5_claimguard": "active",
+            "module_6_repair": "active",
+            "module_7_review": "active",
+            "module_8_audit": "active",
+            "module_9_passport": "active",
+            "module_10_intelligence": "active",
+            "module_11_visual_governance": "active",
         },
     )
 
@@ -69,11 +70,15 @@ def get_readiness():
 
 
 @router.get("/simulate-error", summary="Simulate Handled Error for Verification")
-def simulate_error(error_type: str = Query("bad_request", enum=["bad_request", "not_found", "unhandled"])):
+def simulate_error(
+    error_type: Literal["bad_request", "not_found", "unhandled"] = Query("bad_request"),
+):
     """
-    Diagnostic endpoint that triggers simulated errors to verify
-    centralized error formatting and HTTP status codes.
+    Diagnostic endpoint (enabled only in DEBUG mode) that triggers simulated errors
+    to verify centralized error formatting and HTTP status codes.
     """
+    if not settings.DEBUG:
+        raise ForbiddenError("Diagnostic error simulation is disabled outside debug mode.")
     if error_type == "not_found":
         raise ResourceNotFoundError("VerificationDocument", "sample-uuid-001")
     elif error_type == "bad_request":

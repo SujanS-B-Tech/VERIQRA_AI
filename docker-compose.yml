@@ -1,0 +1,60 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: veriqra_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-veriqra}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-veriqra_local_change_me}
+      POSTGRES_DB: ${POSTGRES_DB:-veriqra_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - veriqra_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-veriqra} -d ${POSTGRES_DB:-veriqra_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: veriqra_backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      DEBUG: ${DEBUG:-True}
+      SECRET_KEY: ${SECRET_KEY:-dev-only-change-in-production-veriqra-secret-key-64chars}
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-veriqra}:${POSTGRES_PASSWORD:-veriqra_local_change_me}@postgres:5432/${POSTGRES_DB:-veriqra_db}
+      BACKEND_CORS_ORIGINS: '["http://localhost:8080","http://127.0.0.1:8080","http://localhost:5173"]'
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-True}
+    ports:
+      - "8000:8000"
+    volumes:
+      - veriqra_uploads:/app/uploads
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/ready').read()"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: veriqra_frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "8080:80"
+
+volumes:
+  veriqra_pgdata:
+  veriqra_uploads:

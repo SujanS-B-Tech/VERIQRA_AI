@@ -1,20 +1,12 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { api, getStoredToken } from '../services/api';
 import type { User, LoginCredentials, RegisterData, AuthContextType } from '../types/api';
-
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
-export const DEMO_CREDENTIALS: Record<string, { email: string; name: string; role: string }> = {
-  admin: { email: 'sujan@veriqra.ai', name: 'Sujan S', role: 'admin' },
-  brand_manager: { email: 'manager@veriqra.ai', name: 'Elena Vance', role: 'brand_manager' },
-  content_creator: { email: 'creator@veriqra.ai', name: 'Marcus Reid', role: 'content_creator' },
-  reviewer: { email: 'reviewer@veriqra.ai', name: 'Dr. Sarah Chen', role: 'reviewer' },
-};
+import { AuthContext } from './useAuth';
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(getStoredToken());
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isLoading, setIsLoading] = useState<boolean>(Boolean(getStoredToken()));
 
   const refreshUser = useCallback(async () => {
     const currentToken = getStoredToken();
@@ -39,8 +31,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   useEffect(() => {
-    refreshUser();
-  }, [refreshUser]);
+    let active = true;
+    const currentToken = getStoredToken();
+    if (!currentToken) {
+      return;
+    }
+    api
+      .getMe()
+      .then((me) => {
+        if (!active) return;
+        setUser(me);
+        setToken(currentToken);
+      })
+      .catch(() => {
+        if (!active) return;
+        api.logout();
+        setUser(null);
+        setToken(null);
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const login = async (credentials: LoginCredentials) => {
     setIsLoading(true);
@@ -88,12 +104,3 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
-
-export const useAuth = (): AuthContextType => {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  return context;
-};
-

@@ -26,6 +26,27 @@ interface FoundationDashboardProps {
   onNavigateToUsers?: () => void;
 }
 
+interface ModuleDescriptor {
+  num: number;
+  key: string;
+  name: string;
+  desc: string;
+}
+
+const PLATFORM_MODULES: ModuleDescriptor[] = [
+  { num: 1, key: 'module_1_foundation', name: 'Project Foundation & Architecture', desc: 'Core framework, DB, CORS, security headers, error handling, layout' },
+  { num: 2, key: 'module_2_auth', name: 'Authentication & User Management', desc: 'JWT, bcrypt hashing, 4-tier RBAC, stakeholder directory' },
+  { num: 3, key: 'module_3_guidelines', name: 'Brand Workspace & Guidelines', desc: 'Evidence vault, terminology, disclaimers, brand assets, team access' },
+  { num: 4, key: 'module_4_submission', name: 'Content Submission & Processing', desc: 'Direct text, PDF, DOCX, TXT/MD, image ingestion & segmentation' },
+  { num: 5, key: 'module_5_claimguard', name: 'ClaimGuard AI Verification', desc: 'Deterministic & RAG factual claim validation' },
+  { num: 6, key: 'module_6_repair', name: 'Smart Brand Repair', desc: 'Evidence-backed suggestions & tone fixes' },
+  { num: 7, key: 'module_7_review', name: 'Human Review & Approval', desc: 'Editorial review, stakeholder signing' },
+  { num: 8, key: 'module_8_audit', name: 'Version History & Audit Logs', desc: 'Immutable timeline of content modifications' },
+  { num: 9, key: 'module_9_passport', name: 'SHA-256 Approval Passport', desc: 'Cryptographic tamper-evident certificate' },
+  { num: 10, key: 'module_10_intelligence', name: 'Brand Intelligence Dashboard', desc: 'Compliance metrics, risk trends, analytics' },
+  { num: 11, key: 'module_11_visual_governance', name: 'Advanced Visual Governance', desc: 'Logo protection, color compliance, campaigns' },
+];
+
 export const FoundationDashboard: React.FC<FoundationDashboardProps> = ({
   healthData,
   isLoading,
@@ -99,6 +120,10 @@ export const FoundationDashboard: React.FC<FoundationDashboardProps> = ({
   };
 
   const isDbConnected = healthData?.database.status === 'connected';
+  const activeModulesCount = PLATFORM_MODULES.filter((mod) => {
+    const backendState = healthData?.modules?.[mod.key];
+    return backendState ? backendState === 'active' || backendState === 'completed' : true;
+  }).length;
 
   return (
     <div className="space-y-8 animate-fade-in">
@@ -108,15 +133,15 @@ export const FoundationDashboard: React.FC<FoundationDashboardProps> = ({
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2">
             <div className="flex items-center gap-2.5 flex-wrap">
-              <Badge variant="forest">Module 1 Verified</Badge>
-              <Badge variant="copper">FastAPI + React 19</Badge>
-              <Badge variant="charcoal">SQLAlchemy 2.0</Badge>
+              <Badge variant="forest">PHILPZO Engineering</Badge>
+              <Badge variant="copper">Enterprise Brand Governance</Badge>
+              <Badge variant="charcoal">FastAPI + React 19</Badge>
             </div>
             <h1 className="text-2xl font-bold text-ivory-50 tracking-tight">
               Veriqra AI &mdash; Platform Foundation
             </h1>
             <p className="text-sm text-charcoal-300 max-w-2xl">
-              High-integrity brand governance platform with deterministic validation, AI-guided audits, and cryptographic approval passports.
+              Enterprise brand governance platform with deterministic validation, evidence-backed audits, and cryptographic content integrity.
             </p>
           </div>
 
@@ -135,7 +160,7 @@ export const FoundationDashboard: React.FC<FoundationDashboardProps> = ({
 
       {/* Connectivity Alert if backend disconnected */}
       {error && (
-        <div className="rounded-xl border border-rose-800/70 bg-rose-950/40 p-4 flex items-start gap-3.5">
+        <div role="alert" className="rounded-xl border border-rose-800/70 bg-rose-950/40 p-4 flex items-start gap-3.5">
           <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
           <div className="text-xs space-y-1">
             <p className="font-semibold text-rose-200">Backend Communication Warning</p>
@@ -169,8 +194,8 @@ export const FoundationDashboard: React.FC<FoundationDashboardProps> = ({
               </span>
             </div>
             <div className="flex justify-between items-center text-xs">
-              <span className="text-charcoal-400">Framework</span>
-              <span className="text-ivory-100 font-medium">FastAPI 0.141</span>
+              <span className="text-charcoal-400">API Version</span>
+              <span className="text-ivory-100 font-medium font-mono">v{healthData?.system.version || '1.0.0'}</span>
             </div>
             <div className="flex justify-between items-center text-xs">
               <span className="text-charcoal-400">API Prefix</span>
@@ -205,7 +230,7 @@ export const FoundationDashboard: React.FC<FoundationDashboardProps> = ({
               </span>
             </div>
             <div className="flex justify-between items-center text-xs">
-              <span className="text-charcoal-400">PostgreSQL Ready</span>
+              <span className="text-charcoal-400">Persistence</span>
               <Badge variant="forest" size="sm">Dual-Engine</Badge>
             </div>
           </CardContent>
@@ -216,14 +241,14 @@ export const FoundationDashboard: React.FC<FoundationDashboardProps> = ({
           <CardHeader>
             <CardTitle>
               <ShieldCheck className="w-4 h-4 text-forest-400" />
-              <span>Security & Core</span>
+              <span>Security &amp; Core</span>
             </CardTitle>
             <Badge variant="forest" size="sm">Active</Badge>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="flex justify-between items-center text-xs">
-              <span className="text-charcoal-400">CORS Policy</span>
-              <span className="text-emerald-400 font-medium">Configured</span>
+              <span className="text-charcoal-400">Security Headers</span>
+              <span className="text-emerald-400 font-medium">Enforced</span>
             </div>
             <div className="flex justify-between items-center text-xs">
               <span className="text-charcoal-400">Fingerprinting</span>
@@ -261,7 +286,7 @@ export const FoundationDashboard: React.FC<FoundationDashboardProps> = ({
 
       {/* Interactive Diagnostics Console */}
       <Card variant="elevated">
-        <CardHeader>
+        <CardHeader className="flex-col sm:flex-row items-start sm:items-center gap-4">
           <div>
             <CardTitle>
               <Terminal className="w-4 h-4 text-copper-400" />
@@ -271,7 +296,7 @@ export const FoundationDashboard: React.FC<FoundationDashboardProps> = ({
               Test end-to-end communication, status codes, and centralized error handling between React and FastAPI.
             </CardDescription>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="outline"
               size="sm"
@@ -347,51 +372,46 @@ export const FoundationDashboard: React.FC<FoundationDashboardProps> = ({
               <span>Project Development Progression</span>
             </CardTitle>
             <CardDescription>
-              Sequential development modules per hackathon rules. Only Module 1 is currently active.
+              Full end-to-end brand governance pipeline across all 11 platform modules.
             </CardDescription>
           </div>
-          <Badge variant="forest">3 / 11 Modules Ready</Badge>
+          <Badge variant="forest">{activeModulesCount} / {PLATFORM_MODULES.length} Modules Active</Badge>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {[
-              { num: 1, name: 'Project Foundation & Architecture', status: 'active', desc: 'Core framework, DB, CORS, error handling, layout' },
-              { num: 2, name: 'Authentication & User Management', status: 'active', desc: 'JWT, bcrypt hashing, 4-tier RBAC, demo accounts' },
-              { num: 3, name: 'Brand Workspace & Guidelines', status: 'active', desc: 'Evidence vault, terminology, disclaimers, assets' },
-              { num: 4, name: 'Content Submission & Processing', status: 'pending', desc: 'PDF, DOCX, text parsing, OCR extraction' },
-              { num: 5, name: 'ClaimGuard AI Verification', status: 'pending', desc: 'Deterministic & RAG factual claim validation' },
-              { num: 6, name: 'Smart Brand Repair', status: 'pending', desc: 'Evidence-backed suggestions & tone fixes' },
-              { num: 7, name: 'Human Review & Approval', status: 'pending', desc: 'Editorial review, stakeholder signing' },
-              { num: 8, name: 'Version History & Audit Logs', status: 'pending', desc: 'Immutable timeline of content modifications' },
-              { num: 9, name: 'SHA-256 Approval Passport', status: 'pending', desc: 'Cryptographic tamper-evident certificate' },
-              { num: 10, name: 'Brand Intelligence Dashboard', status: 'pending', desc: 'Compliance metrics, risk trends, analytics' },
-              { num: 11, name: 'Advanced Visual Governance', status: 'pending', desc: 'Logo protection, color compliance, campaigns' },
-            ].map((mod) => (
-              <div
-                key={mod.num}
-                className={`p-3.5 rounded-lg border text-xs transition-colors ${
-                  mod.status === 'active'
-                    ? 'bg-forest-950/60 border-forest-800 text-ivory-100'
-                    : 'bg-charcoal-900/60 border-charcoal-800 text-charcoal-400 opacity-75'
-                }`}
-              >
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-charcoal-400">
-                    Module 0{mod.num}
-                  </span>
-                  {mod.status === 'active' ? (
-                    <span className="flex items-center gap-1 text-[11px] font-semibold text-emerald-400">
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      Active
+            {PLATFORM_MODULES.map((mod) => {
+              const backendStatus = healthData?.modules?.[mod.key];
+              const isActive = backendStatus
+                ? backendStatus === 'active' || backendStatus === 'completed'
+                : true;
+
+              return (
+                <div
+                  key={mod.num}
+                  className={`p-3.5 rounded-lg border text-xs transition-colors ${
+                    isActive
+                      ? 'bg-forest-950/60 border-forest-800 text-ivory-100'
+                      : 'bg-charcoal-900/60 border-charcoal-800 text-charcoal-400 opacity-75'
+                  }`}
+                >
+                  <div className="flex items-center justify-between mb-1.5">
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-charcoal-400">
+                      Module {String(mod.num).padStart(2, '0')}
                     </span>
-                  ) : (
-                    <span className="text-[10px] text-charcoal-500 font-medium">Locked</span>
-                  )}
+                    {isActive ? (
+                      <span className="flex items-center gap-1 text-[11px] font-semibold text-emerald-400">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        Active
+                      </span>
+                    ) : (
+                      <span className="text-[10px] text-charcoal-500 font-medium">Planned</span>
+                    )}
+                  </div>
+                  <p className="font-medium text-ivory-100 mb-1">{mod.name}</p>
+                  <p className="text-[11px] text-charcoal-400 line-clamp-2">{mod.desc}</p>
                 </div>
-                <p className="font-medium text-ivory-100 mb-1">{mod.name}</p>
-                <p className="text-[11px] text-charcoal-400 line-clamp-2">{mod.desc}</p>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </CardContent>
       </Card>

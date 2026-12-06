@@ -1,40 +1,36 @@
 import os
-import re
 import uuid
-import shutil
 from datetime import datetime, timezone
-from typing import List, Optional, Tuple, Dict, Any
-from sqlalchemy.orm import Session
+from typing import List, Optional, Tuple
+from sqlalchemy.orm import Session, joinedload, selectinload
 from sqlalchemy import or_
 
 from app.core.config import settings
 from app.core.errors import BadRequestError, ForbiddenError, ResourceNotFoundError
+from app.core.files import (
+    resolve_safe_storage_path,
+    safe_delete_file,
+    sanitize_filename,
+    validate_file_extension,
+)
 from app.models.user import User, UserRole
-from app.models.workspace import WorkspaceRole
+from app.models.workspace import WorkspaceMember, WorkspaceRole
 from app.models.submission import (
     ContentSubmission,
     ContentSegment,
     SubmissionStatus,
     SubmissionType,
     ContentChannel,
-    SegmentType,
 )
 from app.schemas.submission import (
     ContentSubmissionCreateTextRequest,
-    ContentSubmissionUpdateRequest,
     ContentSubmissionListItemResponse,
     ContentSubmissionDetailResponse,
     ContentSegmentResponse,
 )
 from app.services import workspace_service
 from app.services import document_parser
-
-
-def sanitize_filename(filename: str) -> str:
-    """Removes unsafe characters, path separators and control characters from filenames."""
-    clean = os.path.basename(filename)
-    clean = re.sub(r'[^a-zA-Z0-9_\.\-]', '_', clean)
-    return clean[:200]
+from app.services import audit_service
 
 
 def serialize_submission_item(sub: ContentSubmission) -> ContentSubmissionListItemResponse:
@@ -112,7 +108,8 @@ def create_text_submission(
     workspace_service.check_user_workspace_access(db, workspace_id, current_user)
 
     parsed = document_parser.parse_direct_text(data.raw_text)
-    sha256 = document_parser.compute_sha256(data.raw_text.encode("utf-8"))
+    normalized_text = data.raw_text.strip()
+    sha256 = document_parser.compute_sha256(normalized_text.encode("utf-8"))
 
     sub = ContentSubmission(
         workspace_id=workspace_id,
@@ -149,6 +146,33 @@ def create_text_submission(
             )
         )
 
+    audit_service.ensure_initial_submission_version(db, sub, current_user)
+    audit_service.record_audit_event(
+        db=db,
+        workspace_id=workspace_id,
+        actor=current_user,
+        action="submission_created",
+        entity_type="ContentSubmission",
+        entity_id=sub.id,
+        summary=f"Ingested direct text submission '{sub.title}'.",
+        details={"channel": sub.channel.value, "word_count": sub.word_count, "sha256_hash": sub.sha256_hash},
+        commit=False,
+    )
+
+    if parsed.is_successful:
+        audit_service.ensure_initial_submission_version(db, sub, current_user)
+    audit_service.record_audit_event(
+        db=db,
+        workspace_id=workspace_id,
+        actor=current_user,
+        action="submission_uploaded",
+        entity_type="ContentSubmission",
+        entity_id=sub.id,
+        summary=f"Uploaded file submission '{sub.title}' ({sub.submission_type.value}).",
+        details={"filename": sub.original_filename, "status": sub.status.value, "sha256_hash": sub.sha256_hash},
+        commit=False,
+    )
+
     db.commit()
     db.refresh(sub)
     return sub
@@ -171,10 +195,7 @@ def create_file_submission(
     workspace_service.check_user_workspace_access(db, workspace_id, current_user)
 
     # 1. Validate file extension
-    ext = os.path.splitext(original_filename)[1].lower()
-    if ext not in settings.ALLOWED_SUBMISSION_EXTENSIONS:
-        allowed = ", ".join(settings.ALLOWED_SUBMISSION_EXTENSIONS)
-        raise BadRequestError(f"Unsupported file format '{ext}'. Allowed formats: {allowed}")
+    ext = validate_file_extension(original_filename, settings.ALLOWED_SUBMISSION_EXTENSIONS)
 
     # 2. Validate file size
     file_size = len(file_bytes)
@@ -195,19 +216,13 @@ def create_file_submission(
         sub_type = SubmissionType.DIRECT_TEXT
 
     # 4. Secure storage directory setup
-    workspace_storage_dir = os.path.abspath(
-        os.path.join(settings.SUBMISSION_UPLOAD_DIR, workspace_id)
-    )
+    workspace_storage_dir = resolve_safe_storage_path(settings.SUBMISSION_UPLOAD_DIR, workspace_id)
     os.makedirs(workspace_storage_dir, exist_ok=True)
 
     file_uuid = uuid.uuid4().hex
     safe_name = sanitize_filename(original_filename)
     stored_filename = f"{file_uuid}_{safe_name}"
-    target_abs_path = os.path.join(workspace_storage_dir, stored_filename)
-
-    # Security check: prevent directory traversal
-    if not os.path.abspath(target_abs_path).startswith(workspace_storage_dir):
-        raise BadRequestError("Path traversal violation detected in filename.")
+    target_abs_path = resolve_safe_storage_path(workspace_storage_dir, stored_filename)
 
     # Write file to disk
     with open(target_abs_path, "wb") as f:
@@ -257,6 +272,33 @@ def create_file_submission(
                     char_count=seg.char_count,
                 )
             )
+
+    audit_service.ensure_initial_submission_version(db, sub, current_user)
+    audit_service.record_audit_event(
+        db=db,
+        workspace_id=workspace_id,
+        actor=current_user,
+        action="submission_created",
+        entity_type="ContentSubmission",
+        entity_id=sub.id,
+        summary=f"Ingested direct text submission '{sub.title}'.",
+        details={"channel": sub.channel.value, "word_count": sub.word_count, "sha256_hash": sub.sha256_hash},
+        commit=False,
+    )
+
+    if parsed.is_successful:
+        audit_service.ensure_initial_submission_version(db, sub, current_user)
+    audit_service.record_audit_event(
+        db=db,
+        workspace_id=workspace_id,
+        actor=current_user,
+        action="submission_uploaded",
+        entity_type="ContentSubmission",
+        entity_id=sub.id,
+        summary=f"Uploaded file submission '{sub.title}' ({sub.submission_type.value}).",
+        details={"filename": sub.original_filename, "status": sub.status.value, "sha256_hash": sub.sha256_hash},
+        commit=False,
+    )
 
     db.commit()
     db.refresh(sub)
@@ -318,6 +360,33 @@ def retry_submission_processing(
                 )
             )
 
+    audit_service.ensure_initial_submission_version(db, sub, current_user)
+    audit_service.record_audit_event(
+        db=db,
+        workspace_id=workspace_id,
+        actor=current_user,
+        action="submission_created",
+        entity_type="ContentSubmission",
+        entity_id=sub.id,
+        summary=f"Ingested direct text submission '{sub.title}'.",
+        details={"channel": sub.channel.value, "word_count": sub.word_count, "sha256_hash": sub.sha256_hash},
+        commit=False,
+    )
+
+    if parsed.is_successful:
+        audit_service.ensure_initial_submission_version(db, sub, current_user)
+    audit_service.record_audit_event(
+        db=db,
+        workspace_id=workspace_id,
+        actor=current_user,
+        action="submission_uploaded",
+        entity_type="ContentSubmission",
+        entity_id=sub.id,
+        summary=f"Uploaded file submission '{sub.title}' ({sub.submission_type.value}).",
+        details={"filename": sub.original_filename, "status": sub.status.value, "sha256_hash": sub.sha256_hash},
+        commit=False,
+    )
+
     db.commit()
     db.refresh(sub)
     return sub
@@ -359,7 +428,16 @@ def get_submissions(
         )
 
     total = q.count()
-    items = q.order_by(ContentSubmission.created_at.desc()).offset(skip).limit(limit).all()
+    items = (
+        q.options(
+            joinedload(ContentSubmission.submitted_by),
+            selectinload(ContentSubmission.segments),
+        )
+        .order_by(ContentSubmission.created_at.desc())
+        .offset(skip)
+        .limit(limit)
+        .all()
+    )
     return items, total
 
 
@@ -374,6 +452,10 @@ def get_submission_by_id(
 
     sub = (
         db.query(ContentSubmission)
+        .options(
+            joinedload(ContentSubmission.submitted_by),
+            selectinload(ContentSubmission.segments),
+        )
         .filter(ContentSubmission.id == submission_id, ContentSubmission.workspace_id == workspace_id)
         .first()
     )
@@ -391,7 +473,7 @@ def delete_submission(
 ) -> None:
     """
     Deletes a submission and purges its stored binary file from disk.
-    Enforces authorization: Admin, Brand Manager, or original Submitter.
+    Enforces authorization: Admin, workspace Brand Manager, or original Submitter.
     """
     workspace_service.check_user_workspace_access(db, workspace_id, current_user)
 
@@ -406,17 +488,19 @@ def delete_submission(
     # Permission check
     is_admin = current_user.role == UserRole.ADMIN
     is_owner = sub.submitted_by_id == current_user.id
-    is_manager = current_user.role == UserRole.BRAND_MANAGER
+    membership = (
+        db.query(WorkspaceMember)
+        .filter(WorkspaceMember.workspace_id == workspace_id, WorkspaceMember.user_id == current_user.id)
+        .first()
+    )
+    is_ws_manager = bool(membership and membership.role == WorkspaceRole.BRAND_MANAGER)
 
-    if not (is_admin or is_manager or is_owner):
-        raise ForbiddenError("Only Administrators, Brand Managers, or the original submitter may delete this submission.")
+    if not (is_admin or is_ws_manager or is_owner):
+        raise ForbiddenError("Only Administrators, workspace Brand Managers, or the original submitter may delete this submission.")
 
-    # Remove file on disk if exists
-    if sub.file_path and os.path.exists(sub.file_path):
-        try:
-            os.remove(sub.file_path)
-        except OSError:
-            pass
+    # Remove file on disk safely if inside uploads directory
+    if sub.file_path:
+        safe_delete_file(sub.file_path, settings.SUBMISSION_UPLOAD_DIR)
 
     db.delete(sub)
     db.commit()
@@ -436,10 +520,10 @@ def get_submission_file_for_download(
     if not sub.file_path or not os.path.exists(sub.file_path):
         raise ResourceNotFoundError("File on server", sub.original_filename or submission_id)
 
-    # Verify path is inside uploads directory
+    # Verify path is inside uploads directory using commonpath
     abs_path = os.path.abspath(sub.file_path)
     allowed_root = os.path.abspath(settings.SUBMISSION_UPLOAD_DIR)
-    if not abs_path.startswith(allowed_root):
+    if os.path.commonpath([allowed_root, abs_path]) != allowed_root:
         raise ForbiddenError("Path traversal violation detected.")
 
     return abs_path, sub.original_filename or "download", sub.mime_type or "application/octet-stream"

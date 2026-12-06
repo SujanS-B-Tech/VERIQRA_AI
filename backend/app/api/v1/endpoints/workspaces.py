@@ -1,13 +1,20 @@
 import os
 import uuid
-import shutil
-from typing import List, Optional
+from typing import List
 from fastapi import APIRouter, Depends, Query, UploadFile, File, Form, status
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 from app.api.deps import get_db, get_current_user, require_role
-from app.core.errors import BadRequestError, ForbiddenError, ResourceNotFoundError
+from app.core.config import settings
+from app.core.errors import ResourceNotFoundError
+from app.core.files import (
+    read_upload_bounded,
+    resolve_safe_storage_path,
+    sanitize_filename,
+    validate_file_extension,
+)
 from app.models.user import User, UserRole
-from app.models.workspace import WorkspaceRole, FactStatus, AssetType
+from app.models.workspace import AssetType
 from app.schemas.workspace import (
     WorkspaceCreateRequest,
     WorkspaceUpdateRequest,
@@ -34,12 +41,8 @@ from app.services import workspace_service, user_service
 
 router = APIRouter()
 
-UPLOAD_DIR = os.path.join(os.getcwd(), "uploads", "workspaces")
-ALLOWED_EXTENSIONS = {".png", ".jpg", ".jpeg", ".svg", ".webp", ".pdf", ".docx", ".json"}
-MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
 
-
-def serialize_workspace(db: Session, ws) -> WorkspaceResponse:
+def serialize_workspace(_db: Session, ws) -> WorkspaceResponse:
     """Helper to compute counts and serialize workspace model."""
     members_count = len(ws.members) if ws.members else 0
     guidelines_count = len(ws.guidelines) if ws.guidelines else 0
@@ -143,11 +146,15 @@ def assign_member(
     db: Session = Depends(get_db),
 ) -> WorkspaceMemberResponse:
     workspace_service.check_user_workspace_access(db, workspace_id, current_user, require_manager=True)
-    user_target = user_service.get_user_by_id(db, data.user_id)
+    user_target = (
+        user_service.get_user_by_id(db, data.user_id)
+        if data.user_id
+        else user_service.get_user_by_email(db, str(data.email))
+    )
     if not user_target:
-        raise ResourceNotFoundError("User", data.user_id)
+        raise ResourceNotFoundError("User", data.user_id or data.email)
 
-    member = workspace_service.assign_workspace_member(db, workspace_id, data.user_id, data.role)
+    member = workspace_service.assign_workspace_member(db, workspace_id, user_target.id, data.role)
     return WorkspaceMemberResponse.model_validate(member)
 
 
@@ -197,7 +204,7 @@ def add_rule(
     db: Session = Depends(get_db),
 ) -> GuidelineRuleResponse:
     workspace_service.check_user_workspace_access(db, workspace_id, current_user, require_manager=True)
-    rule = workspace_service.add_guideline_rule(db, guideline_id, data)
+    rule = workspace_service.add_guideline_rule(db, workspace_id, guideline_id, data)
     return GuidelineRuleResponse.model_validate(rule)
 
 
@@ -245,7 +252,7 @@ def update_fact(
     db: Session = Depends(get_db),
 ) -> ApprovedFactResponse:
     workspace_service.check_user_workspace_access(db, workspace_id, current_user, require_manager=True)
-    fact = workspace_service.update_approved_fact(db, fact_id, data)
+    fact = workspace_service.update_approved_fact(db, workspace_id, fact_id, data)
     resp = ApprovedFactResponse.model_validate(fact)
     resp.is_valid = fact.is_currently_valid()
     return resp
@@ -259,7 +266,7 @@ def delete_fact(
     db: Session = Depends(get_db),
 ):
     workspace_service.check_user_workspace_access(db, workspace_id, current_user, require_manager=True)
-    workspace_service.delete_approved_fact(db, fact_id)
+    workspace_service.delete_approved_fact(db, workspace_id, fact_id)
     return None
 
 
@@ -297,7 +304,7 @@ def update_term(
     db: Session = Depends(get_db),
 ) -> TerminologyRuleResponse:
     workspace_service.check_user_workspace_access(db, workspace_id, current_user, require_manager=True)
-    term = workspace_service.update_terminology_rule(db, term_id, data)
+    term = workspace_service.update_terminology_rule(db, workspace_id, term_id, data)
     return TerminologyRuleResponse.model_validate(term)
 
 
@@ -309,7 +316,7 @@ def delete_term(
     db: Session = Depends(get_db),
 ):
     workspace_service.check_user_workspace_access(db, workspace_id, current_user, require_manager=True)
-    workspace_service.delete_terminology_rule(db, term_id)
+    workspace_service.delete_terminology_rule(db, workspace_id, term_id)
     return None
 
 
@@ -347,7 +354,7 @@ def update_disclaimer(
     db: Session = Depends(get_db),
 ) -> DisclaimerResponse:
     workspace_service.check_user_workspace_access(db, workspace_id, current_user, require_manager=True)
-    disclaimer = workspace_service.update_disclaimer(db, disclaimer_id, data)
+    disclaimer = workspace_service.update_disclaimer(db, workspace_id, disclaimer_id, data)
     return DisclaimerResponse.model_validate(disclaimer)
 
 
@@ -359,7 +366,7 @@ def delete_disclaimer(
     db: Session = Depends(get_db),
 ):
     workspace_service.check_user_workspace_access(db, workspace_id, current_user, require_manager=True)
-    workspace_service.delete_disclaimer(db, disclaimer_id)
+    workspace_service.delete_disclaimer(db, workspace_id, disclaimer_id)
     return None
 
 
@@ -399,44 +406,61 @@ async def upload_asset_file(
 ) -> BrandAssetResponse:
     workspace_service.check_user_workspace_access(db, workspace_id, current_user, require_manager=True)
 
-    # Validate file extension
-    ext = os.path.splitext(file.filename or "")[1].lower()
-    if ext not in ALLOWED_EXTENSIONS:
-        raise BadRequestError(f"Unsupported file type '{ext}'. Allowed types: {', '.join(ALLOWED_EXTENSIONS)}")
-
-    # Prepare storage directory
-    ws_upload_dir = os.path.join(UPLOAD_DIR, workspace_id)
-    os.makedirs(ws_upload_dir, exist_ok=True)
-
-    safe_filename = f"{uuid.uuid4().hex[:12]}_{os.path.basename(file.filename)}"
-    destination_path = os.path.join(ws_upload_dir, safe_filename)
-
-    # Read and validate file size
-    contents = await file.read()
+    validate_file_extension(file.filename or "", settings.ALLOWED_ASSET_EXTENSIONS)
+    contents = await read_upload_bounded(file, settings.MAX_ASSET_FILE_SIZE)
     file_size = len(contents)
-    if file_size > MAX_FILE_SIZE:
-        raise BadRequestError(f"File size exceeds maximum permitted limit of {MAX_FILE_SIZE // (1024 * 1024)} MB.")
+
+    clean_name = sanitize_filename(file.filename or "asset")
+    safe_filename = f"{uuid.uuid4().hex[:12]}_{clean_name}"
+    ws_upload_dir = resolve_safe_storage_path(settings.WORKSPACE_UPLOAD_DIR, workspace_id)
+    os.makedirs(ws_upload_dir, exist_ok=True)
+    destination_path = resolve_safe_storage_path(ws_upload_dir, safe_filename)
 
     with open(destination_path, "wb") as buffer:
         buffer.write(contents)
 
-    file_url = f"/uploads/workspaces/{workspace_id}/{safe_filename}"
-
+    rel_stored_path = os.path.relpath(destination_path, os.getcwd()).replace("\\", "/")
     asset = workspace_service.create_brand_asset(
         db,
         workspace_id,
         BrandAssetCreateRequest(
             name=name,
             asset_type=asset_type,
-            file_url=file_url,
-            file_name=file.filename or safe_filename,
+            file_url=f"/api/v1/workspaces/{workspace_id}/assets/pending/download",
+            file_name=clean_name,
             file_size_bytes=file_size,
             mime_type=file.content_type or "application/octet-stream",
-            meta_data={"original_name": file.filename},
+            meta_data={"original_name": clean_name, "stored_path": rel_stored_path},
         ),
         current_user,
     )
+    asset.file_url = f"/api/v1/workspaces/{workspace_id}/assets/{asset.id}/download"
+    db.commit()
+    db.refresh(asset)
     return BrandAssetResponse.model_validate(asset)
+
+
+@router.get("/{workspace_id}/assets/{asset_id}/download", summary="Download workspace brand asset")
+def download_brand_asset(
+    workspace_id: str,
+    asset_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    workspace_service.check_user_workspace_access(db, workspace_id, current_user)
+    asset = workspace_service.get_brand_asset_by_id(db, workspace_id, asset_id)
+    stored_path = (asset.meta_data or {}).get("stored_path") if isinstance(asset.meta_data, dict) else None
+    if not stored_path or not os.path.exists(stored_path):
+        raise ResourceNotFoundError("BrandAssetFile", asset_id)
+
+    abs_path = resolve_safe_storage_path(settings.WORKSPACE_UPLOAD_DIR, os.path.relpath(stored_path, settings.WORKSPACE_UPLOAD_DIR))
+    headers = {"X-Content-Type-Options": "nosniff"}
+    return FileResponse(
+        path=abs_path,
+        filename=asset.file_name,
+        media_type=asset.mime_type or "application/octet-stream",
+        headers=headers,
+    )
 
 
 @router.delete("/{workspace_id}/assets/{asset_id}", status_code=status.HTTP_204_NO_CONTENT, summary="Delete brand asset")
@@ -447,6 +471,6 @@ def delete_asset(
     db: Session = Depends(get_db),
 ):
     workspace_service.check_user_workspace_access(db, workspace_id, current_user, require_manager=True)
-    workspace_service.delete_brand_asset(db, asset_id)
+    workspace_service.delete_brand_asset(db, workspace_id, asset_id)
     return None
 

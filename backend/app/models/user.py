@@ -1,5 +1,5 @@
 import enum
-from sqlalchemy import Column, String, Boolean, Enum
+from sqlalchemy import Column, String, Boolean, Enum, DateTime
 from app.core.database import Base
 from app.models.base import TimestampMixin
 
@@ -26,4 +26,13 @@ class User(Base, TimestampMixin):
 
     def __repr__(self) -> str:
         return f"<User {self.email} ({self.role.value})>"
+
+
+class RevokedToken(Base, TimestampMixin):
+    """Denylist storing JWT IDs (jti) explicitly revoked on sign-out."""
+    __tablename__ = "revoked_tokens"
+
+    jti = Column(String(64), unique=True, index=True, nullable=False)
+    user_id = Column(String(36), nullable=False, index=True)
+    expires_at = Column(DateTime(timezone=True), nullable=True)
 

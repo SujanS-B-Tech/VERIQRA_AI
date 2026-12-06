@@ -1,5 +1,6 @@
 export * from './auth';
 export * from './workspace';
+export * from './governance';
 
 export interface DatabaseHealthStatus {
   status: 'connected' | 'disconnected';

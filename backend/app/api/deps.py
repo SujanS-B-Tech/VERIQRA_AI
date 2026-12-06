@@ -1,23 +1,14 @@
-from typing import Generator, List, Callable
-from fastapi import Depends, Request
+from typing import Callable
+from fastapi import Depends
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
-from app.core.database import SessionLocal
+from app.core.database import get_db
 from app.core.security import decode_access_token
 from app.core.errors import UnauthorizedError, ForbiddenError
-from app.models.user import User, UserRole
+from app.models.user import User, UserRole, RevokedToken
 from app.services.user_service import get_user_by_id
 
 security_scheme = HTTPBearer(auto_error=False)
-
-
-def get_db() -> Generator[Session, None, None]:
-    """Dependency that yields a database session and safely closes it upon completion."""
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
 
 
 def get_current_user(
@@ -26,7 +17,7 @@ def get_current_user(
 ) -> User:
     """
     Validates JWT bearer token and injects the authenticated user model.
-    Rejects missing, expired, or tampered tokens.
+    Rejects missing, expired, revoked, or tampered tokens.
     """
     if not credentials or not credentials.credentials:
         raise UnauthorizedError("Authentication token is missing. Please log in.")
@@ -35,6 +26,10 @@ def get_current_user(
     payload = decode_access_token(token)
     if not payload:
         raise UnauthorizedError("Authentication token is invalid or has expired.")
+
+    jti = payload.get("jti")
+    if jti and db.query(RevokedToken).filter(RevokedToken.jti == jti).first():
+        raise UnauthorizedError("Session token has been revoked. Please log in again.")
     
     user_id = payload.get("sub")
     if not user_id:

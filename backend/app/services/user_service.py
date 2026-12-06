@@ -21,6 +21,31 @@ def get_all_users(db: Session) -> List[User]:
     return db.query(User).order_by(User.created_at.desc()).all()
 
 
+def _create_user_record(
+    db: Session,
+    email: str,
+    password: str,
+    full_name: str,
+    role: UserRole,
+) -> User:
+    """Create and persist a new user after checking email uniqueness."""
+    clean_email = email.lower().strip()
+    if get_user_by_email(db, clean_email):
+        raise BadRequestError("A user with this email already exists.")
+
+    new_user = User(
+        email=clean_email,
+        full_name=full_name.strip(),
+        hashed_password=hash_password(password),
+        role=role,
+        is_active=True,
+    )
+    db.add(new_user)
+    db.commit()
+    db.refresh(new_user)
+    return new_user
+
+
 def create_user(
     db: Session,
     user_in: UserRegisterRequest,
@@ -30,49 +55,28 @@ def create_user(
     Creates a new user after validating uniqueness and role assignment policies.
     Public registration cannot claim ADMIN or BRAND_MANAGER roles.
     """
-    clean_email = user_in.email.lower().strip()
-    
-    # Check duplicate email
-    if get_user_by_email(db, clean_email):
-        raise BadRequestError("A user with this email already exists.")
-
-    # Guard against privilege escalation in public registration
     assigned_role = user_in.role or UserRole.CONTENT_CREATOR
     if not is_admin_creation and assigned_role in [UserRole.ADMIN, UserRole.BRAND_MANAGER]:
         raise ForbiddenError("Administrator and Brand Manager privileges cannot be assigned via public registration.")
 
-    hashed_pw = hash_password(user_in.password)
-    new_user = User(
-        email=clean_email,
-        full_name=user_in.full_name.strip(),
-        hashed_password=hashed_pw,
+    return _create_user_record(
+        db=db,
+        email=user_in.email,
+        password=user_in.password,
+        full_name=user_in.full_name,
         role=assigned_role,
-        is_active=True,
     )
-    db.add(new_user)
-    db.commit()
-    db.refresh(new_user)
-    return new_user
 
 
 def create_admin_user(db: Session, user_in: UserCreateAdminRequest) -> User:
     """Creates a user with arbitrary role as permitted to administrators."""
-    clean_email = user_in.email.lower().strip()
-    if get_user_by_email(db, clean_email):
-        raise BadRequestError("A user with this email already exists.")
-
-    hashed_pw = hash_password(user_in.password)
-    new_user = User(
-        email=clean_email,
-        full_name=user_in.full_name.strip(),
-        hashed_password=hashed_pw,
+    return _create_user_record(
+        db=db,
+        email=user_in.email,
+        password=user_in.password,
+        full_name=user_in.full_name,
         role=user_in.role,
-        is_active=True,
     )
-    db.add(new_user)
-    db.commit()
-    db.refresh(new_user)
-    return new_user
 
 
 def authenticate_user(db: Session, credentials: UserLoginRequest) -> User:

@@ -1,32 +1,39 @@
-# React + TypeScript + Vite
+# Veriqra AI — Frontend Client
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+> **Parent Company:** PHILPZO (*THINK BEYOND. CREATE BEYOND.*)  
+> **Product Identity:** Veriqra AI — *Intelligence Behind Brand Integrity.*  
+> **Developer Attribution:** Sujan S under PHILPZO *(subject to actual contributor and IP verification)*
 
-Currently, two official plugins are available:
+## Tech Stack
+- **React 19** + **TypeScript** + **Vite 8**
+- **Tailwind CSS** (Forest Green, Deep Charcoal, Warm Ivory, Subtle Copper tokens)
+- **Lucide React** icons
+- **Oxlint** + `tsc -b` for static analysis and type safety
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Local Development
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```powershell
+Copy-Item .env.example .env
+npm ci
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Quality Checks
+
+```powershell
+npm run lint
+npm run build
+```
+
+## Module Views
+- **Module 1:** `FoundationDashboard` — System diagnostics, DB latency, module progression, error simulation console
+- **Module 2:** `UserManagementPage` — Stakeholder directory, admin provisioning, role/status management, live RBAC endpoint prober
+- **Module 3:** `WorkspacePage` — Brand guidelines, approved facts vault, terminology lexicon, disclaimers, brand assets, team access
+- **Module 4:** `ContentSubmissionPage` — Direct text & multi-format upload composer, debounced search & filtering, segment inspector, authenticated downloads
+- **Module 5:** `ClaimGuardPage` — Evidence-backed verification runs, compliance scores, category/severity filters, citations
+- **Module 6:** `SmartRepairPage` — Proposed text repairs, accept/reject review, atomic apply & re-verify
+- **Module 7:** `ReviewApprovalPage` — Editorial review queue and human reviewer decision workflow
+- **Module 8:** `AuditHistoryPage` — Immutable version snapshots, unified diffs, and SHA-256 hash-chained audit ledger
+- **Module 9:** `ApprovalPassportPage` — SHA-256 + HMAC Approval Passports, live verification, JSON export
+- **Module 10:** `BrandIntelligencePage` — Live compliance analytics, category distributions, channel readiness, score trends
+- **Module 11:** `VisualGovernancePage` — Image color palette & contrast audits, cross-channel campaign governance

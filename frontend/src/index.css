@@ -11,6 +11,25 @@
     @apply bg-charcoal-950 text-ivory-100 font-sans antialiased selection:bg-copper-500/30 selection:text-ivory-50;
     min-height: 100vh;
   }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-forest-500 ring-offset-2 ring-offset-charcoal-950;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 180ms ease-out;
 }
 
 /* Custom subtle scrollbar */

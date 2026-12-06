@@ -196,8 +196,12 @@ class ApprovedFact(Base, TimestampMixin):
         """Determines if the fact is verified and not expired."""
         if self.status != FactStatus.VERIFIED:
             return False
-        if self.expiration_date and self.expiration_date < datetime.now(timezone.utc):
-            return False
+        if self.expiration_date:
+            exp = self.expiration_date
+            if exp.tzinfo is None:
+                exp = exp.replace(tzinfo=timezone.utc)
+            if exp < datetime.now(timezone.utc):
+                return False
         return True
 
     def __repr__(self) -> str:

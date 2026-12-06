@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import List, Optional, Dict, Any
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict, field_validator
 from app.models.submission import (
     SubmissionStatus,
     SubmissionType,
@@ -13,7 +13,23 @@ class ContentSubmissionCreateTextRequest(BaseModel):
     title: str = Field(..., min_length=2, max_length=255, description="Document or campaign title")
     campaign_name: Optional[str] = Field(None, max_length=255, description="Optional marketing or clinical campaign name")
     channel: ContentChannel = Field(default=ContentChannel.WEBSITE, description="Distribution or publication channel")
-    raw_text: str = Field(..., min_length=1, description="Raw text content to be ingested and verified")
+    raw_text: str = Field(..., min_length=1, max_length=250_000, description="Raw text content to be ingested and verified")
+
+    @field_validator("title")
+    @classmethod
+    def validate_title(cls, v: str) -> str:
+        clean = v.strip()
+        if len(clean) < 2:
+            raise ValueError("Title must contain at least 2 non-whitespace characters.")
+        return clean
+
+    @field_validator("raw_text")
+    @classmethod
+    def validate_raw_text(cls, v: str) -> str:
+        clean = v.strip()
+        if not clean:
+            raise ValueError("Submitted text content cannot be blank.")
+        return clean
 
     model_config = ConfigDict(from_attributes=True)
 

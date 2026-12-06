@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { StatusIndicator } from '../components/ui/StatusIndicator';
+import { Modal } from '../components/ui/Modal';
+import { AlertBanner } from '../components/ui/AlertBanner';
 import { api, ApiError } from '../services/api';
 import type { User, UserRole } from '../types/api';
 import {
@@ -17,7 +19,6 @@ import {
   User as UserIcon,
   Lock,
   Terminal,
-  X,
   FileCheck2,
   Palette,
   Edit3,
@@ -28,6 +29,7 @@ export const UserManagementPage: React.FC = () => {
   const [users, setUsers] = useState<User[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{ variant: 'error' | 'success'; message: string } | null>(null);
 
   // New User Modal State
   const [isAddUserOpen, setIsAddUserOpen] = useState(false);
@@ -63,26 +65,51 @@ export const UserManagementPage: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    fetchUsers();
-  }, [fetchUsers]);
+    let active = true;
+    api
+      .getUsers()
+      .then((data) => {
+        if (!active) return;
+        setUsers(data);
+        setError(null);
+      })
+      .catch((err: unknown) => {
+        if (!active) return;
+        const apiErr = err as ApiError;
+        setError(apiErr.message || 'Failed to retrieve user accounts.');
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleRoleChange = async (userId: string, role: UserRole) => {
+    setFeedback(null);
     try {
       const updated = await api.updateUserRole(userId, role);
       setUsers((prev) => prev.map((u) => (u.id === userId ? updated : u)));
+      setFeedback({ variant: 'success', message: `Updated role for ${updated.full_name} to ${updated.role.replace('_', ' ')}.` });
     } catch (err: unknown) {
       const apiErr = err as ApiError;
-      alert(`Error updating role: ${apiErr.message}`);
+      setFeedback({ variant: 'error', message: `Error updating role: ${apiErr.message}` });
     }
   };
 
   const handleStatusToggle = async (userId: string, currentStatus: boolean) => {
+    setFeedback(null);
     try {
       const updated = await api.toggleUserStatus(userId, !currentStatus);
       setUsers((prev) => prev.map((u) => (u.id === userId ? updated : u)));
+      setFeedback({
+        variant: 'success',
+        message: `${updated.full_name} account ${updated.is_active ? 'reactivated' : 'deactivated'}.`,
+      });
     } catch (err: unknown) {
       const apiErr = err as ApiError;
-      alert(`Error changing status: ${apiErr.message}`);
+      setFeedback({ variant: 'error', message: `Error changing status: ${apiErr.message}` });
     }
   };
 
@@ -101,7 +128,8 @@ export const UserManagementPage: React.FC = () => {
       setNewEmail('');
       setNewPassword('');
       setNewFullName('');
-      fetchUsers();
+      await fetchUsers();
+      setFeedback({ variant: 'success', message: 'User account provisioned successfully.' });
     } catch (err: unknown) {
       const apiErr = err as ApiError;
       setModalError(apiErr.message || 'Failed to create user account.');
@@ -144,7 +172,7 @@ export const UserManagementPage: React.FC = () => {
         <div>
           <div className="flex items-center gap-2.5 mb-1">
             <h1 className="text-2xl font-bold text-ivory-50 tracking-tight">
-              User Management & Governance RBAC
+              User Management &amp; Governance RBAC
             </h1>
             <Badge variant="forest">Module 2 Active</Badge>
           </div>
@@ -167,7 +195,10 @@ export const UserManagementPage: React.FC = () => {
             <Button
               variant="copper"
               size="sm"
-              onClick={() => setIsAddUserOpen(true)}
+              onClick={() => {
+                setModalError(null);
+                setIsAddUserOpen(true);
+              }}
               leftIcon={<UserPlus className="w-3.5 h-3.5" />}
             >
               Add User
@@ -175,6 +206,14 @@ export const UserManagementPage: React.FC = () => {
           )}
         </div>
       </div>
+
+      {feedback && (
+        <AlertBanner
+          variant={feedback.variant}
+          message={feedback.message}
+          onDismiss={() => setFeedback(null)}
+        />
+      )}
 
       {/* Permission Warning if not Admin */}
       {!isAdmin && (
@@ -191,9 +230,7 @@ export const UserManagementPage: React.FC = () => {
 
       {/* Error state */}
       {error && (
-        <div className="rounded-xl border border-rose-800/70 bg-rose-950/40 p-4 text-xs text-rose-300">
-          {error}
-        </div>
+        <AlertBanner variant="error" message={error} onDismiss={() => setError(null)} />
       )}
 
       {/* Users Table Card */}
@@ -251,6 +288,7 @@ export const UserManagementPage: React.FC = () => {
                       <td className="px-6 py-4">
                         {isAdmin && u.id !== currentUser?.id ? (
                           <select
+                            aria-label={`Role for ${u.full_name}`}
                             value={u.role}
                             onChange={(e) => handleRoleChange(u.id, e.target.value as UserRole)}
                             className="bg-charcoal-950 border border-charcoal-750 text-ivory-100 text-xs rounded px-2 py-1 focus:outline-none focus:border-forest-600"
@@ -348,7 +386,6 @@ export const UserManagementPage: React.FC = () => {
             </Button>
           </div>
 
-          {/* Test Result Display */}
           {rbacTestOutput && (
             <div className={`p-4 rounded-xl border font-mono text-xs space-y-1.5 transition-all ${
               rbacTestOutput.success
@@ -390,21 +427,19 @@ export const UserManagementPage: React.FC = () => {
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            {/* Admin */}
             <div className="p-4 rounded-xl bg-charcoal-950/60 border border-forest-800/60 space-y-2">
               <div className="flex items-center gap-2">
                 <Users className="w-4 h-4 text-forest-400" />
                 <h4 className="font-semibold text-ivory-100 text-sm">Administrator</h4>
               </div>
               <ul className="text-xs text-charcoal-300 space-y-1.5 list-disc pl-4">
-                <li>Manage all users & accounts</li>
-                <li>Create, update & deactivate accounts</li>
-                <li>Assign & modify governance roles</li>
+                <li>Manage all users &amp; accounts</li>
+                <li>Create, update &amp; deactivate accounts</li>
+                <li>Assign &amp; modify governance roles</li>
                 <li>Inspect system audit ledgers</li>
               </ul>
             </div>
 
-            {/* Brand Manager */}
             <div className="p-4 rounded-xl bg-charcoal-950/60 border border-copper-700/60 space-y-2">
               <div className="flex items-center gap-2">
                 <Palette className="w-4 h-4 text-copper-400" />
@@ -413,12 +448,11 @@ export const UserManagementPage: React.FC = () => {
               <ul className="text-xs text-charcoal-300 space-y-1.5 list-disc pl-4">
                 <li>Manage brand workspaces</li>
                 <li>Author brand guidelines</li>
-                <li>Manage approved claims & facts</li>
+                <li>Manage approved claims &amp; facts</li>
                 <li>Curate trademark terminology</li>
               </ul>
             </div>
 
-            {/* Content Creator */}
             <div className="p-4 rounded-xl bg-charcoal-950/60 border border-charcoal-700 space-y-2">
               <div className="flex items-center gap-2">
                 <Edit3 className="w-4 h-4 text-charcoal-300" />
@@ -426,13 +460,12 @@ export const UserManagementPage: React.FC = () => {
               </div>
               <ul className="text-xs text-charcoal-300 space-y-1.5 list-disc pl-4">
                 <li>Access assigned workspaces</li>
-                <li>Submit campaign copy & docs</li>
+                <li>Submit campaign copy &amp; docs</li>
                 <li>Execute ClaimGuard AI checks</li>
                 <li>Apply Smart Brand Repairs</li>
               </ul>
             </div>
 
-            {/* Reviewer */}
             <div className="p-4 rounded-xl bg-charcoal-950/60 border border-emerald-800/60 space-y-2">
               <div className="flex items-center gap-2">
                 <FileCheck2 className="w-4 h-4 text-emerald-400" />
@@ -440,7 +473,7 @@ export const UserManagementPage: React.FC = () => {
               </div>
               <ul className="text-xs text-charcoal-300 space-y-1.5 list-disc pl-4">
                 <li>Access review queues</li>
-                <li>Evaluate AI evidence & findings</li>
+                <li>Evaluate AI evidence &amp; findings</li>
                 <li>Request revisions or reject</li>
                 <li>Sign SHA-256 Approval Passports</li>
               </ul>
@@ -450,109 +483,115 @@ export const UserManagementPage: React.FC = () => {
       </Card>
 
       {/* Add User Modal (Admin Only) */}
-      {isAddUserOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-charcoal-950/80 backdrop-blur-md">
-          <div className="w-full max-w-md rounded-2xl bg-charcoal-900 border border-charcoal-750 shadow-2xl p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-charcoal-800 pb-3">
-              <h3 className="font-semibold text-ivory-100 text-base">Provision New User</h3>
-              <button
-                onClick={() => setIsAddUserOpen(false)}
-                className="text-charcoal-400 hover:text-ivory-100"
-              >
-                <X className="w-4 h-4" />
-              </button>
+      <Modal
+        isOpen={isAddUserOpen}
+        onClose={() => setIsAddUserOpen(false)}
+        title="Provision New User"
+        maxWidth="md"
+        footer={
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setIsAddUserOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              form="provision-user-form"
+              variant="copper"
+              size="sm"
+              isLoading={isSubmitting}
+            >
+              Create User
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          {modalError && (
+            <div role="alert" className="p-3 rounded-lg bg-rose-950/50 border border-rose-800 text-xs text-rose-300">
+              {modalError}
+            </div>
+          )}
+
+          <form id="provision-user-form" onSubmit={handleCreateUserSubmit} className="space-y-3.5">
+            <div className="space-y-1">
+              <label htmlFor="provision-full-name" className="text-xs font-medium text-ivory-200">
+                Full Name
+              </label>
+              <div className="relative">
+                <UserIcon className="w-4 h-4 text-charcoal-500 absolute left-3 top-2.5" />
+                <input
+                  id="provision-full-name"
+                  type="text"
+                  required
+                  value={newFullName}
+                  onChange={(e) => setNewFullName(e.target.value)}
+                  placeholder="Jane Smith"
+                  className="w-full bg-charcoal-950 border border-charcoal-750 rounded-lg pl-9 pr-3 py-2 text-xs text-ivory-100 focus:outline-none focus:border-forest-600"
+                />
+              </div>
             </div>
 
-            {modalError && (
-              <div className="p-3 rounded-lg bg-rose-950/50 border border-rose-800 text-xs text-rose-300">
-                {modalError}
+            <div className="space-y-1">
+              <label htmlFor="provision-email" className="text-xs font-medium text-ivory-200">
+                Email Address
+              </label>
+              <div className="relative">
+                <Mail className="w-4 h-4 text-charcoal-500 absolute left-3 top-2.5" />
+                <input
+                  id="provision-email"
+                  type="email"
+                  required
+                  value={newEmail}
+                  onChange={(e) => setNewEmail(e.target.value)}
+                  placeholder="jane@veriqra.ai"
+                  className="w-full bg-charcoal-950 border border-charcoal-750 rounded-lg pl-9 pr-3 py-2 text-xs text-ivory-100 focus:outline-none focus:border-forest-600"
+                />
               </div>
-            )}
+            </div>
 
-            <form onSubmit={handleCreateUserSubmit} className="space-y-3.5">
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-ivory-200">Full Name</label>
-                <div className="relative">
-                  <UserIcon className="w-4 h-4 text-charcoal-500 absolute left-3 top-2.5" />
-                  <input
-                    type="text"
-                    required
-                    value={newFullName}
-                    onChange={(e) => setNewFullName(e.target.value)}
-                    placeholder="Jane Smith"
-                    className="w-full bg-charcoal-950 border border-charcoal-750 rounded-lg pl-9 pr-3 py-2 text-xs text-ivory-100 focus:outline-none focus:border-forest-600"
-                  />
-                </div>
+            <div className="space-y-1">
+              <label htmlFor="provision-password" className="text-xs font-medium text-ivory-200">
+                Password
+              </label>
+              <div className="relative">
+                <Lock className="w-4 h-4 text-charcoal-500 absolute left-3 top-2.5" />
+                <input
+                  id="provision-password"
+                  type="password"
+                  required
+                  minLength={8}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Min 8 characters"
+                  className="w-full bg-charcoal-950 border border-charcoal-750 rounded-lg pl-9 pr-3 py-2 text-xs text-ivory-100 focus:outline-none focus:border-forest-600"
+                />
               </div>
+            </div>
 
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-ivory-200">Email Address</label>
-                <div className="relative">
-                  <Mail className="w-4 h-4 text-charcoal-500 absolute left-3 top-2.5" />
-                  <input
-                    type="email"
-                    required
-                    value={newEmail}
-                    onChange={(e) => setNewEmail(e.target.value)}
-                    placeholder="jane@veriqra.ai"
-                    className="w-full bg-charcoal-950 border border-charcoal-750 rounded-lg pl-9 pr-3 py-2 text-xs text-ivory-100 focus:outline-none focus:border-forest-600"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-ivory-200">Password</label>
-                <div className="relative">
-                  <Lock className="w-4 h-4 text-charcoal-500 absolute left-3 top-2.5" />
-                  <input
-                    type="password"
-                    required
-                    minLength={8}
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="Min 8 characters"
-                    className="w-full bg-charcoal-950 border border-charcoal-750 rounded-lg pl-9 pr-3 py-2 text-xs text-ivory-100 focus:outline-none focus:border-forest-600"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-ivory-200">Assigned Governance Role</label>
-                <select
-                  value={newRole}
-                  onChange={(e) => setNewRole(e.target.value as UserRole)}
-                  className="w-full bg-charcoal-950 border border-charcoal-750 rounded-lg px-3 py-2 text-xs text-ivory-100 focus:outline-none focus:border-forest-600"
-                >
-                  <option value="admin">Administrator</option>
-                  <option value="brand_manager">Brand Manager</option>
-                  <option value="content_creator">Content Creator</option>
-                  <option value="reviewer">Reviewer</option>
-                </select>
-              </div>
-
-              <div className="pt-2 flex justify-end gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setIsAddUserOpen(false)}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  variant="copper"
-                  size="sm"
-                  isLoading={isSubmitting}
-                >
-                  Create User
-                </Button>
-              </div>
-            </form>
-          </div>
+            <div className="space-y-1">
+              <label htmlFor="provision-role" className="text-xs font-medium text-ivory-200">
+                Assigned Governance Role
+              </label>
+              <select
+                id="provision-role"
+                value={newRole}
+                onChange={(e) => setNewRole(e.target.value as UserRole)}
+                className="w-full bg-charcoal-950 border border-charcoal-750 rounded-lg px-3 py-2 text-xs text-ivory-100 focus:outline-none focus:border-forest-600"
+              >
+                <option value="admin">Administrator</option>
+                <option value="brand_manager">Brand Manager</option>
+                <option value="content_creator">Content Creator</option>
+                <option value="reviewer">Reviewer</option>
+              </select>
+            </div>
+          </form>
         </div>
-      )}
+      </Modal>
     </div>
   );
 };
-

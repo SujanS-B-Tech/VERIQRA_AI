@@ -4,6 +4,8 @@ from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db, get_current_user
+from app.core.config import settings
+from app.core.files import read_upload_bounded, validate_file_extension
 from app.models.user import User
 from app.models.submission import SubmissionStatus, SubmissionType, ContentChannel
 from app.schemas.submission import (
@@ -76,12 +78,14 @@ async def upload_document_submission(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ContentSubmissionDetailResponse:
-    file_bytes = await file.read()
+    original_filename = file.filename or "uploaded_document"
+    validate_file_extension(original_filename, settings.ALLOWED_SUBMISSION_EXTENSIONS)
+    file_bytes = await read_upload_bounded(file, settings.MAX_SUBMISSION_FILE_SIZE)
     sub = submission_service.create_file_submission(
         db=db,
         workspace_id=workspace_id,
         file_bytes=file_bytes,
-        original_filename=file.filename or "uploaded_document",
+        original_filename=original_filename,
         mime_type=file.content_type or "application/octet-stream",
         title=title or file.filename or "Uploaded Content",
         channel=channel,
@@ -156,5 +160,6 @@ def download_original_document(
         path=file_path,
         filename=filename,
         media_type=mime_type,
+        headers={"X-Content-Type-Options": "nosniff"},
     )
 

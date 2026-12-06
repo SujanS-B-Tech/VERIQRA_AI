@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Optional, List, Any, Dict
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 from app.models.workspace import (
     WorkspaceRole,
     RuleCategory,
@@ -14,6 +14,15 @@ from app.models.workspace import (
 from app.schemas.user import UserResponse
 
 
+def _validate_http_url(v: Optional[str]) -> Optional[str]:
+    if v is None or not v.strip():
+        return None
+    clean = v.strip()
+    if not clean.startswith(("https://", "http://")):
+        raise ValueError("URL must start with https:// or http://.")
+    return clean
+
+
 # --- Workspace Schemas ---
 
 class WorkspaceCreateRequest(BaseModel):
@@ -21,6 +30,11 @@ class WorkspaceCreateRequest(BaseModel):
     description: Optional[str] = None
     industry: str = Field(default="General", max_length=100)
     website: Optional[str] = Field(None, max_length=255)
+
+    @field_validator("website")
+    @classmethod
+    def check_website(cls, v: Optional[str]) -> Optional[str]:
+        return _validate_http_url(v)
 
 
 class WorkspaceUpdateRequest(BaseModel):
@@ -30,10 +44,22 @@ class WorkspaceUpdateRequest(BaseModel):
     website: Optional[str] = Field(None, max_length=255)
     is_active: Optional[bool] = None
 
+    @field_validator("website")
+    @classmethod
+    def check_website(cls, v: Optional[str]) -> Optional[str]:
+        return _validate_http_url(v)
+
 
 class WorkspaceMemberAssignRequest(BaseModel):
-    user_id: str
+    user_id: Optional[str] = None
+    email: Optional[EmailStr] = None
     role: WorkspaceRole = WorkspaceRole.CONTENT_CREATOR
+
+    @model_validator(mode="after")
+    def require_user_identifier(self) -> "WorkspaceMemberAssignRequest":
+        if not self.user_id and not self.email:
+            raise ValueError("Either user_id or email must be provided.")
+        return self
 
 
 class WorkspaceMemberResponse(BaseModel):

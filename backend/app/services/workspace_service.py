@@ -1,8 +1,11 @@
+import os
 import re
 from datetime import datetime, timezone
 from typing import List, Optional
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload, selectinload
+from app.core.config import settings
 from app.core.errors import BadRequestError, ForbiddenError, ResourceNotFoundError
+from app.core.files import safe_delete_file
 from app.models.user import User, UserRole
 from app.models.workspace import (
     Workspace,
@@ -58,12 +61,26 @@ def get_accessible_workspaces(db: Session, user: User) -> List[Workspace]:
     Returns all workspaces for global administrators;
     returns workspaces where user is an active member for other roles.
     """
+    loader_options = (
+        selectinload(Workspace.members),
+        selectinload(Workspace.guidelines),
+        selectinload(Workspace.facts),
+        selectinload(Workspace.terms),
+        selectinload(Workspace.disclaimers),
+        selectinload(Workspace.assets),
+    )
     if user.role == UserRole.ADMIN:
-        return db.query(Workspace).order_by(Workspace.created_at.desc()).all()
-    
+        return (
+            db.query(Workspace)
+            .options(*loader_options)
+            .order_by(Workspace.created_at.desc())
+            .all()
+        )
+
     # Filter by user membership
     return (
         db.query(Workspace)
+        .options(*loader_options)
         .join(WorkspaceMember, WorkspaceMember.workspace_id == Workspace.id)
         .filter(WorkspaceMember.user_id == user.id, Workspace.is_active == True)
         .order_by(Workspace.created_at.desc())
@@ -80,7 +97,7 @@ def check_user_workspace_access(
     """
     Enforces workspace-level isolation and role authorization.
     Admins bypass workspace boundary.
-    If require_manager is True, requires ADMIN or BRAND_MANAGER membership.
+    If require_manager is True, requires ADMIN or workspace BRAND_MANAGER membership.
     """
     ws = get_workspace_by_id(db, workspace_id)
     if not ws:
@@ -97,9 +114,8 @@ def check_user_workspace_access(
     if not membership:
         raise ForbiddenError(f"Access denied: You are not assigned to brand workspace '{ws.name}'.")
 
-    if require_manager:
-        if membership.role != WorkspaceRole.BRAND_MANAGER and user.role != UserRole.BRAND_MANAGER:
-            raise ForbiddenError("This operation requires Brand Manager authority within this workspace.")
+    if require_manager and membership.role != WorkspaceRole.BRAND_MANAGER:
+        raise ForbiddenError("This operation requires Brand Manager authority within this workspace.")
 
     return ws
 
@@ -196,6 +212,7 @@ def remove_workspace_member(db: Session, workspace_id: str, user_id: str) -> Non
 def get_workspace_members(db: Session, workspace_id: str) -> List[WorkspaceMember]:
     return (
         db.query(WorkspaceMember)
+        .options(joinedload(WorkspaceMember.user))
         .filter(WorkspaceMember.workspace_id == workspace_id)
         .all()
     )
@@ -206,6 +223,7 @@ def get_workspace_members(db: Session, workspace_id: str) -> List[WorkspaceMembe
 def get_workspace_guidelines(db: Session, workspace_id: str) -> List[BrandGuideline]:
     return (
         db.query(BrandGuideline)
+        .options(selectinload(BrandGuideline.rules))
         .filter(BrandGuideline.workspace_id == workspace_id)
         .order_by(BrandGuideline.created_at.desc())
         .all()
@@ -233,7 +251,7 @@ def create_guideline(
 
     if data.rules:
         for r_in in data.rules:
-            add_guideline_rule(db, guideline.id, r_in)
+            add_guideline_rule(db, workspace_id, guideline.id, r_in)
         db.refresh(guideline)
 
     return guideline
@@ -241,11 +259,20 @@ def create_guideline(
 
 def add_guideline_rule(
     db: Session,
+    workspace_id: str,
     guideline_id: str,
     data: GuidelineRuleCreateRequest,
 ) -> GuidelineRule:
+    guideline = (
+        db.query(BrandGuideline)
+        .filter(BrandGuideline.id == guideline_id, BrandGuideline.workspace_id == workspace_id)
+        .first()
+    )
+    if not guideline:
+        raise ResourceNotFoundError("BrandGuideline", guideline_id)
+
     rule = GuidelineRule(
-        guideline_id=guideline_id,
+        guideline_id=guideline.id,
         category=data.category,
         rule_type=data.rule_type,
         severity=data.severity,
@@ -310,10 +337,15 @@ def create_approved_fact(
 
 def update_approved_fact(
     db: Session,
+    workspace_id: str,
     fact_id: str,
     data: ApprovedFactUpdateRequest,
 ) -> ApprovedFact:
-    fact = db.query(ApprovedFact).filter(ApprovedFact.id == fact_id).first()
+    fact = (
+        db.query(ApprovedFact)
+        .filter(ApprovedFact.id == fact_id, ApprovedFact.workspace_id == workspace_id)
+        .first()
+    )
     if not fact:
         raise ResourceNotFoundError("ApprovedFact", fact_id)
 
@@ -343,11 +375,16 @@ def update_approved_fact(
     return fact
 
 
-def delete_approved_fact(db: Session, fact_id: str) -> None:
-    fact = db.query(ApprovedFact).filter(ApprovedFact.id == fact_id).first()
-    if fact:
-        db.delete(fact)
-        db.commit()
+def delete_approved_fact(db: Session, workspace_id: str, fact_id: str) -> None:
+    fact = (
+        db.query(ApprovedFact)
+        .filter(ApprovedFact.id == fact_id, ApprovedFact.workspace_id == workspace_id)
+        .first()
+    )
+    if not fact:
+        raise ResourceNotFoundError("ApprovedFact", fact_id)
+    db.delete(fact)
+    db.commit()
 
 
 # --- Terminology Management ---
@@ -383,10 +420,15 @@ def create_terminology_rule(
 
 def update_terminology_rule(
     db: Session,
+    workspace_id: str,
     term_id: str,
     data: TerminologyRuleUpdateRequest,
 ) -> TerminologyRule:
-    rule = db.query(TerminologyRule).filter(TerminologyRule.id == term_id).first()
+    rule = (
+        db.query(TerminologyRule)
+        .filter(TerminologyRule.id == term_id, TerminologyRule.workspace_id == workspace_id)
+        .first()
+    )
     if not rule:
         raise ResourceNotFoundError("TerminologyRule", term_id)
 
@@ -408,11 +450,16 @@ def update_terminology_rule(
     return rule
 
 
-def delete_terminology_rule(db: Session, term_id: str) -> None:
-    rule = db.query(TerminologyRule).filter(TerminologyRule.id == term_id).first()
-    if rule:
-        db.delete(rule)
-        db.commit()
+def delete_terminology_rule(db: Session, workspace_id: str, term_id: str) -> None:
+    rule = (
+        db.query(TerminologyRule)
+        .filter(TerminologyRule.id == term_id, TerminologyRule.workspace_id == workspace_id)
+        .first()
+    )
+    if not rule:
+        raise ResourceNotFoundError("TerminologyRule", term_id)
+    db.delete(rule)
+    db.commit()
 
 
 # --- Disclaimer Management ---
@@ -448,10 +495,15 @@ def create_disclaimer(
 
 def update_disclaimer(
     db: Session,
+    workspace_id: str,
     disclaimer_id: str,
     data: DisclaimerUpdateRequest,
 ) -> Disclaimer:
-    disc = db.query(Disclaimer).filter(Disclaimer.id == disclaimer_id).first()
+    disc = (
+        db.query(Disclaimer)
+        .filter(Disclaimer.id == disclaimer_id, Disclaimer.workspace_id == workspace_id)
+        .first()
+    )
     if not disc:
         raise ResourceNotFoundError("Disclaimer", disclaimer_id)
 
@@ -473,11 +525,16 @@ def update_disclaimer(
     return disc
 
 
-def delete_disclaimer(db: Session, disclaimer_id: str) -> None:
-    disc = db.query(Disclaimer).filter(Disclaimer.id == disclaimer_id).first()
-    if disc:
-        db.delete(disc)
-        db.commit()
+def delete_disclaimer(db: Session, workspace_id: str, disclaimer_id: str) -> None:
+    disc = (
+        db.query(Disclaimer)
+        .filter(Disclaimer.id == disclaimer_id, Disclaimer.workspace_id == workspace_id)
+        .first()
+    )
+    if not disc:
+        raise ResourceNotFoundError("Disclaimer", disclaimer_id)
+    db.delete(disc)
+    db.commit()
 
 
 # --- Brand Assets Management ---
@@ -489,6 +546,17 @@ def get_workspace_assets(db: Session, workspace_id: str) -> List[BrandAsset]:
         .order_by(BrandAsset.created_at.desc())
         .all()
     )
+
+
+def get_brand_asset_by_id(db: Session, workspace_id: str, asset_id: str) -> BrandAsset:
+    asset = (
+        db.query(BrandAsset)
+        .filter(BrandAsset.id == asset_id, BrandAsset.workspace_id == workspace_id)
+        .first()
+    )
+    if not asset:
+        raise ResourceNotFoundError("BrandAsset", asset_id)
+    return asset
 
 
 def create_brand_asset(
@@ -514,11 +582,13 @@ def create_brand_asset(
     return asset
 
 
-def delete_brand_asset(db: Session, asset_id: str) -> None:
-    asset = db.query(BrandAsset).filter(BrandAsset.id == asset_id).first()
-    if asset:
-        db.delete(asset)
-        db.commit()
+def delete_brand_asset(db: Session, workspace_id: str, asset_id: str) -> None:
+    asset = get_brand_asset_by_id(db, workspace_id, asset_id)
+    stored_path = (asset.meta_data or {}).get("stored_path") if isinstance(asset.meta_data, dict) else None
+    if stored_path:
+        safe_delete_file(stored_path, settings.WORKSPACE_UPLOAD_DIR)
+    db.delete(asset)
+    db.commit()
 
 
 # --- Default Seed Data ---
@@ -528,6 +598,12 @@ def seed_default_workspaces(db: Session, admin_user: User) -> None:
     Seeds comprehensive initial workspaces with brand guidelines, approved facts,
     terminology rules, disclaimers, and asset references for immediate demonstration.
     """
+    from app.services.user_service import get_user_by_email
+
+    manager_user = get_user_by_email(db, "manager@veriqra.ai")
+    creator_user = get_user_by_email(db, "creator@veriqra.ai")
+    reviewer_user = get_user_by_email(db, "reviewer@veriqra.ai")
+
     ws = get_workspace_by_slug(db, "acuhealth-biopharma")
     if not ws:
         ws = Workspace(
@@ -797,4 +873,15 @@ def seed_default_workspaces(db: Session, admin_user: User) -> None:
         )
         db.add(f2)
         db.commit()
+
+    # Ensure seeded governance demo accounts are assigned to default workspaces
+    if ws:
+        if manager_user:
+            assign_workspace_member(db, ws.id, manager_user.id, WorkspaceRole.BRAND_MANAGER)
+        if creator_user:
+            assign_workspace_member(db, ws.id, creator_user.id, WorkspaceRole.CONTENT_CREATOR)
+        if reviewer_user:
+            assign_workspace_member(db, ws.id, reviewer_user.id, WorkspaceRole.REVIEWER)
+    if ws2 and manager_user:
+        assign_workspace_member(db, ws2.id, manager_user.id, WorkspaceRole.BRAND_MANAGER)
 

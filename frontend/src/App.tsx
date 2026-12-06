@@ -1,23 +1,57 @@
 import { useState, useEffect, useCallback } from 'react';
-import { AuthProvider, useAuth } from './context/AuthContext';
+import { AuthProvider } from './context/AuthContext';
+import { useAuth } from './context/useAuth';
 import { AppLayout } from './components/layout/AppLayout';
 import { FoundationDashboard } from './pages/FoundationDashboard';
 import { UserManagementPage } from './pages/UserManagementPage';
 import { WorkspacePage } from './pages/WorkspacePage';
 import { ContentSubmissionPage } from './pages/ContentSubmissionPage';
+import { ClaimGuardPage } from './pages/ClaimGuardPage';
+import { SmartRepairPage } from './pages/SmartRepairPage';
+import { ReviewApprovalPage } from './pages/ReviewApprovalPage';
+import { AuditHistoryPage } from './pages/AuditHistoryPage';
+import { ApprovalPassportPage } from './pages/ApprovalPassportPage';
+import { BrandIntelligencePage } from './pages/BrandIntelligencePage';
+import { VisualGovernancePage } from './pages/VisualGovernancePage';
 import { AuthModal } from './components/auth/AuthModal';
 import { UserProfileModal } from './components/auth/UserProfileModal';
 import { api, ApiError } from './services/api';
 import type { HealthResponse } from './types/api';
 
+type ActiveView =
+  | 'foundation'
+  | 'users'
+  | 'workspaces'
+  | 'submission'
+  | 'claimguard'
+  | 'repair'
+  | 'review'
+  | 'history'
+  | 'passport'
+  | 'intelligence'
+  | 'visual';
+
+const ALL_VIEWS: ReadonlySet<string> = new Set<ActiveView>([
+  'foundation',
+  'users',
+  'workspaces',
+  'submission',
+  'claimguard',
+  'repair',
+  'review',
+  'history',
+  'passport',
+  'intelligence',
+  'visual',
+]);
+
 function MainApp() {
-  const { isAuthenticated } = useAuth();
-  const [activeView, setActiveView] = useState<'foundation' | 'users' | 'workspaces' | 'submission'>('foundation');
+  const { isAuthenticated, user } = useAuth();
+  const [activeView, setActiveView] = useState<ActiveView>('foundation');
   const [healthData, setHealthData] = useState<HealthResponse | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Modals state
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
 
@@ -36,18 +70,42 @@ function MainApp() {
   }, []);
 
   useEffect(() => {
-    fetchHealth();
-  }, [fetchHealth]);
+    let active = true;
+    api
+      .getHealth()
+      .then((data) => {
+        if (!active) return;
+        setHealthData(data);
+        setError(null);
+      })
+      .catch((err: unknown) => {
+        if (!active) return;
+        const apiErr = err as ApiError;
+        setError(apiErr.message || 'Unable to establish connection with FastAPI backend.');
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleSelectView = (viewId: string) => {
-    if ((viewId === 'users' || viewId === 'workspaces' || viewId === 'submission') && !isAuthenticated) {
+    if (viewId !== 'foundation' && viewId !== 'passport' && !isAuthenticated) {
       setIsAuthModalOpen(true);
       return;
     }
-    if (viewId === 'foundation' || viewId === 'users' || viewId === 'workspaces' || viewId === 'submission') {
-      setActiveView(viewId as 'foundation' | 'users' | 'workspaces' | 'submission');
+    if (ALL_VIEWS.has(viewId)) {
+      setActiveView(viewId as ActiveView);
     }
   };
+
+  const effectiveView: ActiveView =
+    !isAuthenticated && activeView !== 'foundation' && activeView !== 'passport'
+      ? 'foundation'
+      : activeView;
 
   const systemStatus = error
     ? 'unhealthy'
@@ -57,6 +115,41 @@ function MainApp() {
         ? 'checking'
         : 'unhealthy';
 
+  const renderPage = () => {
+    switch (effectiveView) {
+      case 'foundation':
+        return (
+          <FoundationDashboard
+            healthData={healthData}
+            isLoading={isLoading}
+            error={error}
+            onRefresh={fetchHealth}
+            onNavigateToUsers={() => handleSelectView('users')}
+          />
+        );
+      case 'users':
+        return <UserManagementPage />;
+      case 'workspaces':
+        return <WorkspacePage />;
+      case 'submission':
+        return <ContentSubmissionPage />;
+      case 'claimguard':
+        return <ClaimGuardPage onNavigate={handleSelectView} />;
+      case 'repair':
+        return <SmartRepairPage />;
+      case 'review':
+        return <ReviewApprovalPage />;
+      case 'history':
+        return <AuditHistoryPage />;
+      case 'passport':
+        return <ApprovalPassportPage />;
+      case 'intelligence':
+        return <BrandIntelligencePage />;
+      case 'visual':
+        return <VisualGovernancePage />;
+    }
+  };
+
   return (
     <>
       <AppLayout
@@ -65,26 +158,12 @@ function MainApp() {
         dbDialect={healthData?.database.dialect ?? null}
         onRefresh={fetchHealth}
         isRefreshing={isLoading}
-        currentView={activeView}
+        currentView={effectiveView}
         onSelectView={handleSelectView}
         onOpenAuth={() => setIsAuthModalOpen(true)}
         onOpenProfile={() => setIsProfileModalOpen(true)}
       >
-        {activeView === 'foundation' ? (
-          <FoundationDashboard
-            healthData={healthData}
-            isLoading={isLoading}
-            error={error}
-            onRefresh={fetchHealth}
-            onNavigateToUsers={() => handleSelectView('users')}
-          />
-        ) : activeView === 'users' ? (
-          <UserManagementPage />
-        ) : activeView === 'workspaces' ? (
-          <WorkspacePage />
-        ) : (
-          <ContentSubmissionPage />
-        )}
+        {renderPage()}
       </AppLayout>
 
       <AuthModal
@@ -92,10 +171,13 @@ function MainApp() {
         onClose={() => setIsAuthModalOpen(false)}
       />
 
-      <UserProfileModal
-        isOpen={isProfileModalOpen}
-        onClose={() => setIsProfileModalOpen(false)}
-      />
+      {isProfileModalOpen && (
+        <UserProfileModal
+          key={user?.id || 'profile'}
+          isOpen={isProfileModalOpen}
+          onClose={() => setIsProfileModalOpen(false)}
+        />
+      )}
     </>
   );
 }

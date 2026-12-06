@@ -1,6 +1,6 @@
 from app.core.database import Base
 from app.models.base import TimestampMixin
-from app.models.user import User, UserRole
+from app.models.user import User, UserRole, RevokedToken
 from app.models.workspace import (
     Workspace,
     WorkspaceMember,
@@ -27,12 +27,32 @@ from app.models.submission import (
     ContentChannel,
     SegmentType,
 )
+from app.models.governance import (
+    VerificationRun,
+    VerificationFinding,
+    RepairSuggestion,
+    SubmissionVersion,
+    AuditLog,
+    ReviewDecision,
+    ApprovalPassport,
+    VisualGovernanceCheck,
+    VerificationStatus,
+    FindingSeverity,
+    FindingCategory,
+    FindingStatus,
+    ClaimClassification,
+    RepairStatus,
+    RepairType,
+    ReviewStatus,
+    VisualCheckStatus,
+)
 
 __all__ = [
     "Base",
     "TimestampMixin",
     "User",
     "UserRole",
+    "RevokedToken",
     "Workspace",
     "WorkspaceMember",
     "BrandGuideline",
@@ -55,4 +75,21 @@ __all__ = [
     "SubmissionType",
     "ContentChannel",
     "SegmentType",
+    "VerificationRun",
+    "VerificationFinding",
+    "RepairSuggestion",
+    "SubmissionVersion",
+    "AuditLog",
+    "ReviewDecision",
+    "ApprovalPassport",
+    "VisualGovernanceCheck",
+    "VerificationStatus",
+    "FindingSeverity",
+    "FindingCategory",
+    "FindingStatus",
+    "ClaimClassification",
+    "RepairStatus",
+    "RepairType",
+    "ReviewStatus",
+    "VisualCheckStatus",
 ]

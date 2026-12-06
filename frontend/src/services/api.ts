@@ -22,6 +22,24 @@ import type {
   ContentSubmissionDetail,
   CreateTextSubmissionPayload,
 } from '../types/submission';
+import type {
+  VerificationRun,
+  RepairSuggestion,
+  RepairStatus,
+  RepairApplyResponse,
+  ReviewDecision,
+  ReviewStatus,
+  SubmissionVersion,
+  VersionDiffResponse,
+  AuditLogEntry,
+  AuditChainVerification,
+  ApprovalPassport,
+  PassportVerificationResult,
+  PublicPassportVerificationResult,
+  IntelligenceDashboard,
+  VisualGovernanceCheck,
+  CampaignSummaryItem,
+} from '../types/governance';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '';
 const TOKEN_STORAGE_KEY = 'veriqra_access_token';
@@ -141,6 +159,16 @@ export const api = {
   },
 
   logout(): void {
+    const token = getStoredToken();
+    if (token) {
+      fetch(`${API_BASE_URL}/api/v1/auth/logout`, {
+        method: 'POST',
+        headers: {
+          Accept: 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+      }).catch(() => {});
+    }
     setStoredToken(null);
   },
 
@@ -229,6 +257,13 @@ export const api = {
     return request<WorkspaceMember>(`/api/v1/workspaces/${workspaceId}/members`, {
       method: 'POST',
       body: JSON.stringify({ user_id: userId, role }),
+    });
+  },
+
+  assignWorkspaceMemberByEmail(workspaceId: string, email: string, role: WorkspaceRole): Promise<WorkspaceMember> {
+    return request<WorkspaceMember>(`/api/v1/workspaces/${workspaceId}/members`, {
+      method: 'POST',
+      body: JSON.stringify({ email, role }),
     });
   },
 
@@ -425,5 +460,210 @@ export const api = {
 
   getSubmissionDownloadUrl(workspaceId: string, submissionId: string): string {
     return `${API_BASE_URL}/api/v1/workspaces/${workspaceId}/submissions/${submissionId}/download`;
+  },
+
+  getDocsUrl(): string {
+    return `${API_BASE_URL || 'http://127.0.0.1:8000'}/docs`;
+  },
+
+  async downloadProtectedFile(pathOrUrl: string, fallbackFilename: string): Promise<void> {
+    const targetUrl = pathOrUrl.startsWith('http') ? pathOrUrl : `${API_BASE_URL}${pathOrUrl}`;
+    const headers = new Headers();
+    if (activeToken) {
+      headers.set('Authorization', `Bearer ${activeToken}`);
+    }
+    const response = await fetch(targetUrl, { headers });
+    if (!response.ok) {
+      throw new ApiError(
+        `Download failed (${response.status} ${response.statusText})`,
+        'DOWNLOAD_FAILED',
+        response.status
+      );
+    }
+    const blob = await response.blob();
+    const objectUrl = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = objectUrl;
+    link.download = fallbackFilename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(objectUrl);
+  },
+
+  downloadSubmission(workspaceId: string, submissionId: string, filename: string): Promise<void> {
+    return this.downloadProtectedFile(
+      `/api/v1/workspaces/${workspaceId}/submissions/${submissionId}/download`,
+      filename
+    );
+  },
+
+  // --- Module 5: ClaimGuard AI Verification ---
+  runClaimGuardVerification(workspaceId: string, submissionId: string, engineMode = 'deterministic'): Promise<VerificationRun> {
+    return request<VerificationRun>(`/api/v1/workspaces/${workspaceId}/submissions/${submissionId}/verify`, {
+      method: 'POST',
+      body: JSON.stringify({ engine_mode: engineMode }),
+    });
+  },
+
+  getSubmissionVerifications(workspaceId: string, submissionId: string): Promise<VerificationRun[]> {
+    return request<VerificationRun[]>(`/api/v1/workspaces/${workspaceId}/submissions/${submissionId}/verifications`);
+  },
+
+  getVerificationRun(workspaceId: string, runId: string): Promise<VerificationRun> {
+    return request<VerificationRun>(`/api/v1/workspaces/${workspaceId}/verifications/${runId}`);
+  },
+
+  // --- Module 6: Smart Brand Repair ---
+  generateRepairs(workspaceId: string, runId: string): Promise<RepairSuggestion[]> {
+    return request<RepairSuggestion[]>(`/api/v1/workspaces/${workspaceId}/verifications/${runId}/repairs/generate`, {
+      method: 'POST',
+    });
+  },
+
+  getSubmissionRepairs(workspaceId: string, submissionId: string): Promise<RepairSuggestion[]> {
+    return request<RepairSuggestion[]>(`/api/v1/workspaces/${workspaceId}/submissions/${submissionId}/repairs`);
+  },
+
+  updateRepairStatus(
+    workspaceId: string,
+    repairId: string,
+    status: RepairStatus,
+    proposedSnippet?: string
+  ): Promise<RepairSuggestion> {
+    return request<RepairSuggestion>(`/api/v1/workspaces/${workspaceId}/repairs/${repairId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status, proposed_snippet: proposedSnippet }),
+    });
+  },
+
+  saveManualRevision(
+    workspaceId: string,
+    submissionId: string,
+    rawText: string,
+    changeSummary = 'Manual editorial revision',
+    reverify = true
+  ): Promise<RepairApplyResponse> {
+    return request<RepairApplyResponse>(`/api/v1/workspaces/${workspaceId}/submissions/${submissionId}/revisions`, {
+      method: 'POST',
+      body: JSON.stringify({ raw_text: rawText, change_summary: changeSummary, reverify }),
+    });
+  },
+
+  applyRepairs(workspaceId: string, submissionId: string, repairIds?: string[], reverify = true): Promise<RepairApplyResponse> {
+    return request<RepairApplyResponse>(`/api/v1/workspaces/${workspaceId}/submissions/${submissionId}/repairs/apply`, {
+      method: 'POST',
+      body: JSON.stringify({ repair_ids: repairIds, reverify }),
+    });
+  },
+
+  // --- Module 7: Human Review & Approval ---
+  getWorkspaceReviews(workspaceId: string, statusFilter?: ReviewStatus): Promise<ReviewDecision[]> {
+    const qs = statusFilter ? `?status=${statusFilter}` : '';
+    return request<ReviewDecision[]>(`/api/v1/workspaces/${workspaceId}/reviews${qs}`);
+  },
+
+  submitForReview(workspaceId: string, submissionId: string, verificationRunId?: string, notes?: string): Promise<ReviewDecision> {
+    return request<ReviewDecision>(`/api/v1/workspaces/${workspaceId}/submissions/${submissionId}/submit-review`, {
+      method: 'POST',
+      body: JSON.stringify({ verification_run_id: verificationRunId, notes }),
+    });
+  },
+
+  recordReviewDecision(
+    workspaceId: string,
+    submissionId: string,
+    payload: {
+      decision: ReviewStatus;
+      decision_notes: string;
+      verification_run_id?: string;
+      issue_passport_on_approve?: boolean;
+    }
+  ): Promise<ReviewDecision> {
+    return request<ReviewDecision>(`/api/v1/workspaces/${workspaceId}/submissions/${submissionId}/review`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  // --- Module 8: Version History & Audit Logs ---
+  getSubmissionVersions(workspaceId: string, submissionId: string): Promise<SubmissionVersion[]> {
+    return request<SubmissionVersion[]>(`/api/v1/workspaces/${workspaceId}/submissions/${submissionId}/versions`);
+  },
+
+  getSubmissionVersionDiff(
+    workspaceId: string,
+    submissionId: string,
+    fromVersion: number,
+    toVersion: number
+  ): Promise<VersionDiffResponse> {
+    return request<VersionDiffResponse>(
+      `/api/v1/workspaces/${workspaceId}/submissions/${submissionId}/versions/diff?from_version=${fromVersion}&to_version=${toVersion}`
+    );
+  },
+
+  getAuditLogs(workspaceId: string, limit = 100): Promise<AuditLogEntry[]> {
+    return request<AuditLogEntry[]>(`/api/v1/workspaces/${workspaceId}/audit-logs?limit=${limit}`);
+  },
+
+  verifyAuditChain(workspaceId: string): Promise<AuditChainVerification> {
+    return request<AuditChainVerification>(`/api/v1/workspaces/${workspaceId}/audit-logs/verify-chain`);
+  },
+
+  // --- Module 9: SHA-256 Approval Passports ---
+  getWorkspacePassports(workspaceId: string): Promise<ApprovalPassport[]> {
+    return request<ApprovalPassport[]>(`/api/v1/workspaces/${workspaceId}/passports`);
+  },
+
+  issuePassport(workspaceId: string, submissionId: string, expiresInDays = 365): Promise<ApprovalPassport> {
+    return request<ApprovalPassport>(`/api/v1/workspaces/${workspaceId}/submissions/${submissionId}/passport`, {
+      method: 'POST',
+      body: JSON.stringify({ expires_in_days: expiresInDays }),
+    });
+  },
+
+  verifyWorkspacePassport(workspaceId: string, passportId: string): Promise<PassportVerificationResult> {
+    return request<PassportVerificationResult>(`/api/v1/workspaces/${workspaceId}/passports/${passportId}/verify`);
+  },
+
+  verifyPassportByHash(passportHash: string): Promise<PassportVerificationResult> {
+    return request<PassportVerificationResult>(`/api/v1/passports/verify/${encodeURIComponent(passportHash)}`);
+  },
+
+  verifyPassportPublic(identifier: string, contentText?: string): Promise<PublicPassportVerificationResult> {
+    return request<PublicPassportVerificationResult>('/api/v1/passports/verify', {
+      method: 'POST',
+      body: JSON.stringify({
+        identifier,
+        content_text: contentText && contentText.trim() ? contentText : undefined,
+      }),
+    });
+  },
+
+  revokePassport(workspaceId: string, passportId: string, reason: string): Promise<ApprovalPassport> {
+    return request<ApprovalPassport>(`/api/v1/workspaces/${workspaceId}/passports/${passportId}/revoke`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    });
+  },
+
+  // --- Module 10: Brand Intelligence ---
+  getWorkspaceIntelligence(workspaceId: string): Promise<IntelligenceDashboard> {
+    return request<IntelligenceDashboard>(`/api/v1/workspaces/${workspaceId}/intelligence`);
+  },
+
+  // --- Module 11: Visual & Campaign Governance ---
+  getVisualChecks(workspaceId: string): Promise<VisualGovernanceCheck[]> {
+    return request<VisualGovernanceCheck[]>(`/api/v1/workspaces/${workspaceId}/visual-checks`);
+  },
+
+  runVisualCheck(workspaceId: string, submissionId: string): Promise<VisualGovernanceCheck> {
+    return request<VisualGovernanceCheck>(`/api/v1/workspaces/${workspaceId}/submissions/${submissionId}/visual-check`, {
+      method: 'POST',
+    });
+  },
+
+  getCampaignGovernance(workspaceId: string): Promise<CampaignSummaryItem[]> {
+    return request<CampaignSummaryItem[]>(`/api/v1/workspaces/${workspaceId}/campaigns`);
   },
 };

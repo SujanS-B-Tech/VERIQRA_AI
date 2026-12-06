@@ -6,6 +6,8 @@ from typing import List, Dict, Any, Optional
 from dataclasses import dataclass, field
 from PIL import Image
 
+from app.core.config import settings
+from app.core.security import generate_sha256_fingerprint
 from app.models.submission import SegmentType, SubmissionType
 
 
@@ -34,9 +36,7 @@ class ParsedDocument:
 
 def compute_sha256(data: bytes) -> str:
     """Calculates cryptographic SHA-256 fingerprint for data integrity and audit passports."""
-    hasher = hashlib.sha256()
-    hasher.update(data)
-    return hasher.hexdigest()
+    return generate_sha256_fingerprint(data)
 
 
 def compute_file_sha256(file_path: str) -> str:
@@ -215,39 +215,39 @@ def extract_from_pdf(file_path: str) -> ParsedDocument:
     try:
         import pymupdf
 
-        doc = pymupdf.open(file_path)
-        page_count = len(doc)
-        if page_count == 0:
-            return ParsedDocument(
-                is_successful=False,
-                error="The uploaded PDF contains no pages.",
-                processing_duration_ms=int((time.perf_counter() - start_time) * 1000),
-            )
+        with pymupdf.open(file_path) as doc:
+            page_count = len(doc)
+            if page_count == 0:
+                return ParsedDocument(
+                    is_successful=False,
+                    error="The uploaded PDF contains no pages.",
+                    processing_duration_ms=int((time.perf_counter() - start_time) * 1000),
+                )
 
-        all_text_blocks: List[str] = []
-        segments: List[ParsedSegment] = []
-        segment_index = 0
+            all_text_blocks: List[str] = []
+            segments: List[ParsedSegment] = []
+            segment_index = 0
 
-        for page_idx, page in enumerate(doc, start=1):
-            # Extract structured blocks: (x0, y0, x1, y1, text, block_no, block_type)
-            # block_type 0 is text; block_type 1 is image
-            blocks = page.get_text("blocks")
-            for block in blocks:
-                if len(block) >= 5 and block[4].strip():
-                    block_text = block[4].strip()
-                    all_text_blocks.append(block_text)
-                    seg_type = classify_text_segment(block_text)
-                    segments.append(
-                        ParsedSegment(
-                            segment_index=segment_index,
-                            page_number=page_idx,
-                            segment_type=seg_type,
-                            segment_text=block_text,
-                            word_count=count_words(block_text),
-                            char_count=len(block_text),
+            for page_idx, page in enumerate(doc, start=1):
+                # Extract structured blocks: (x0, y0, x1, y1, text, block_no, block_type)
+                # block_type 0 is text; block_type 1 is image
+                blocks = page.get_text("blocks")
+                for block in blocks:
+                    if len(block) >= 5 and block[4].strip():
+                        block_text = block[4].strip()
+                        all_text_blocks.append(block_text)
+                        seg_type = classify_text_segment(block_text)
+                        segments.append(
+                            ParsedSegment(
+                                segment_index=segment_index,
+                                page_number=page_idx,
+                                segment_type=seg_type,
+                                segment_text=block_text,
+                                word_count=count_words(block_text),
+                                char_count=len(block_text),
+                            )
                         )
-                    )
-                    segment_index += 1
+                        segment_index += 1
 
         full_raw_text = "\n\n".join(all_text_blocks).strip()
 
@@ -433,23 +433,22 @@ def extract_from_image(file_path: str) -> ParsedDocument:
             mode = img.mode
 
         ocr_text = ""
-        ocr_attempted = False
         ocr_available = False
 
-        # Check pytesseract
-        try:
-            import pytesseract
-            # Test if tesseract is executable
+        # Check pytesseract when OCR is enabled
+        if settings.OCR_ENABLED:
             try:
-                ocr_text = pytesseract.image_to_string(Image.open(file_path)).strip()
-                ocr_attempted = True
-                ocr_available = True
-            except Exception:
-                # Tesseract executable not installed on host PATH
-                ocr_attempted = True
+                import pytesseract
+
+                try:
+                    with Image.open(file_path) as ocr_img:
+                        ocr_text = pytesseract.image_to_string(ocr_img).strip()
+                    ocr_available = True
+                except Exception:
+                    # Tesseract executable not installed on host PATH
+                    ocr_available = False
+            except ImportError:
                 ocr_available = False
-        except ImportError:
-            ocr_available = False
 
         duration_ms = int((time.perf_counter() - start_time) * 1000)
 

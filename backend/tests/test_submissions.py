@@ -308,11 +308,12 @@ def test_workspace_isolation_and_download(client):
     eco_id = next(w["id"] for w in workspaces if "ecosphere" in w["slug"])
 
     # Assign user to EcoSphere only
-    client.post(
+    assign_res = client.post(
         f"/api/v1/workspaces/{eco_id}/members",
         headers={"Authorization": f"Bearer {admin_token}"},
         json={"email": unique_email, "role": "content_creator"},
     )
+    assert assign_res.status_code == 200
 
     # 3. EcoSphere user attempts to list AcuHealth submissions -> 403 Forbidden
     forbidden_list = client.get(
