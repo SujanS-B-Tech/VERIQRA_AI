@@ -4,7 +4,7 @@ services:
     name: veriqra-backend
     env: docker
     rootDir: backend
-    dockerfilePath: Dockerfile.production
+    dockerfilePath: Dockerfile
     plan: free
     region: oregon
     envVars:
@@ -19,12 +19,25 @@ services:
       - key: SECRET_KEY
         generateValue: true
       - key: BACKEND_CORS_ORIGINS
-        value: '["https://veriqra-ai.onrender.com"]'
+        value: '["https://veriqra-frontend.onrender.com"]'
       - key: SEED_DEMO_DATA
         value: "false"
       - key: VITE_API_URL
         value: "https://veriqra-backend.onrender.com"
     healthCheckPath: /api/v1/health/ready
+    autoDeploy: true
+
+  # Frontend - Render Web Service (Docker)
+  - type: web
+    name: veriqra-frontend
+    env: docker
+    rootDir: frontend
+    dockerfilePath: Dockerfile
+    plan: free
+    region: oregon
+    envVars:
+      - key: VITE_API_URL
+        value: "https://veriqra-backend.onrender.com"
     autoDeploy: true
 
 databases:
