@@ -9,6 +9,42 @@ import { CHANNEL_OPTIONS } from '../components/submission/SubmissionConstants';
 import { SubmissionFormatBadge, SubmissionStatusBadge } from '../components/submission/SubmissionBadges';
 import { SubmissionComposerModal } from '../components/submission/SubmissionComposerModal';
 import { SubmissionInspectorModal } from '../components/submission/SubmissionInspectorModal';
+import { PipelineStepper } from '../components/governance/WorkspaceSubmissionBar';
+
+function resolvePreferredWorkspaceId(data: Workspace[]): string {
+  if (data.length === 0) return '';
+  try {
+    const urlWs = new URLSearchParams(window.location.search).get('workspace');
+    const storedWs = window.sessionStorage.getItem('veriqra_workspace_id');
+    const targetId = urlWs || storedWs;
+    if (targetId && data.some((w) => w.id === targetId)) return targetId;
+  } catch {
+    // Ignore storage/URL errors
+  }
+  const acuhealth = data.find(
+    (w) => w.slug === 'acuhealth-biopharma' || w.name.toLowerCase().includes('acuhealth')
+  );
+  return acuhealth ? acuhealth.id : data[0].id;
+}
+
+function saveSubmissionPipelineSelection(workspaceId: string, submissionId?: string): void {
+  try {
+    if (workspaceId) window.sessionStorage.setItem('veriqra_workspace_id', workspaceId);
+    if (submissionId !== undefined) {
+      if (submissionId) window.sessionStorage.setItem('veriqra_submission_id', submissionId);
+      else window.sessionStorage.removeItem('veriqra_submission_id');
+    }
+    const url = new URL(window.location.href);
+    if (workspaceId) url.searchParams.set('workspace', workspaceId);
+    if (submissionId !== undefined) {
+      if (submissionId) url.searchParams.set('submission', submissionId);
+      else url.searchParams.delete('submission');
+    }
+    window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+  } catch {
+    // Ignore storage/history errors
+  }
+}
 import {
   UploadCloud,
   FileText,
@@ -21,6 +57,7 @@ import {
   Plus,
   Hash,
   Building2,
+  SearchCheck,
 } from 'lucide-react';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -28,7 +65,11 @@ import { Badge } from '../components/ui/Badge';
 import { ConfirmModal } from '../components/ui/ConfirmModal';
 import { AlertBanner } from '../components/ui/AlertBanner';
 
-export const ContentSubmissionPage: React.FC = () => {
+interface ContentSubmissionPageProps {
+  onNavigate?: (view: string) => void;
+}
+
+export const ContentSubmissionPage: React.FC<ContentSubmissionPageProps> = ({ onNavigate }) => {
   // Workspaces state
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<string>('');
@@ -73,7 +114,12 @@ export const ContentSubmissionPage: React.FC = () => {
         if (!active) return;
         setWorkspaces(data);
         if (data.length > 0) {
-          setSelectedWorkspaceId((prev) => prev || data[0].id);
+          setSelectedWorkspaceId((prev) => {
+            if (prev && data.some((w) => w.id === prev)) return prev;
+            const preferred = resolvePreferredWorkspaceId(data);
+            if (preferred) saveSubmissionPipelineSelection(preferred);
+            return preferred;
+          });
         }
       })
       .catch((err: unknown) => {
@@ -224,96 +270,129 @@ export const ContentSubmissionPage: React.FC = () => {
 
   const activeWorkspace = workspaces.find((w) => w.id === selectedWorkspaceId);
 
+  const handleRunClaimGuard = (subId?: string) => {
+    if (!selectedWorkspaceId) return;
+    const targetSub =
+      subId ||
+      submissions.find((s) => s.status === 'completed')?.id ||
+      submissions[0]?.id ||
+      '';
+    saveSubmissionPipelineSelection(selectedWorkspaceId, targetSub);
+    if (onNavigate) {
+      onNavigate('claimguard');
+    } else {
+      window.dispatchEvent(new CustomEvent('veriqra:navigate', { detail: 'claimguard' }));
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Top Workspace Header Bar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 rounded-xl bg-charcoal-900 border border-charcoal-800 shadow-sm">
-        <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-forest-900/60 border border-forest-700/60 flex items-center justify-center shrink-0">
-            <UploadCloud className="w-6 h-6 text-forest-300" />
-          </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-bold text-ivory-50 tracking-tight">
-                Content Ingestion &amp; Document Processing
-              </h1>
-              <Badge variant="forest">Module 4 Active</Badge>
+      <div className="flex flex-col gap-3 p-5 rounded-xl bg-ink-900/80 backdrop-blur-md border border-ink-700/70 shadow-sm">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 rounded-xl bg-verdant-900/60 border border-verdant-700/60 flex items-center justify-center shrink-0">
+              <UploadCloud className="w-6 h-6 text-verdant-300" />
             </div>
-            <p className="text-xs text-charcoal-300 mt-0.5">
-              Multi-format ingestion pipeline preparing brand communications for ClaimGuard AI verification.
-            </p>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-xl font-bold text-ivory-50 tracking-tight">
+                  Content Ingestion &amp; Document Processing
+                </h1>
+                <Badge variant="verdant">Module 4 Active</Badge>
+              </div>
+              <p className="text-xs text-ink-300 mt-0.5">
+                Multi-format ingestion pipeline preparing brand communications for ClaimGuard AI verification.
+              </p>
+            </div>
           </div>
-        </div>
 
-        {/* Workspace Selector */}
-        <div className="flex flex-wrap items-center gap-3 shrink-0">
-          <div className="flex items-center gap-2 bg-charcoal-850 px-3 py-1.5 rounded-lg border border-charcoal-700/80">
-            <Building2 className="w-4 h-4 text-copper-400" />
-            <label htmlFor="sub-workspace-select" className="text-xs text-charcoal-300 font-medium">
-              Workspace:
-            </label>
-            <select
-              id="sub-workspace-select"
-              value={selectedWorkspaceId}
-              onChange={(e) => setSelectedWorkspaceId(e.target.value)}
-              disabled={isWorkspacesLoading}
-              className="bg-transparent text-xs font-semibold text-ivory-100 focus:outline-none cursor-pointer"
+          {/* Workspace Selector & Primary Actions */}
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <div className="flex items-center gap-2 bg-ink-850 px-3 py-1.5 rounded-lg border border-ink-700/80">
+              <Building2 className="w-4 h-4 text-amber-400 shrink-0" />
+              <label htmlFor="sub-workspace-select" className="text-xs text-ink-300 font-medium">
+                Workspace:
+              </label>
+              <select
+                id="sub-workspace-select"
+                value={selectedWorkspaceId}
+                onChange={(e) => {
+                  const nextId = e.target.value;
+                  saveSubmissionPipelineSelection(nextId, '');
+                  setSelectedWorkspaceId(nextId);
+                }}
+                disabled={isWorkspacesLoading}
+                className="bg-transparent text-xs font-semibold text-ivory-100 focus:outline-none cursor-pointer"
+              >
+                {workspaces.length === 0 && <option value="">No assigned workspaces</option>}
+                {workspaces.map((ws) => (
+                  <option key={ws.id} value={ws.id} className="bg-ink-900 text-ivory-100">
+                    {ws.name} ({ws.industry})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <Button
+              variant="copper"
+              size="md"
+              disabled={!selectedWorkspaceId || submissions.length === 0}
+              onClick={() => handleRunClaimGuard()}
+              leftIcon={<SearchCheck className="w-4 h-4" />}
             >
-              {workspaces.length === 0 && <option value="">No assigned workspaces</option>}
-              {workspaces.map((ws) => (
-                <option key={ws.id} value={ws.id} className="bg-charcoal-900 text-ivory-100">
-                  {ws.name} ({ws.industry})
-                </option>
-              ))}
-            </select>
-          </div>
+              Run ClaimGuard
+            </Button>
 
-          <Button
-            variant="primary"
-            size="md"
-            disabled={!selectedWorkspaceId}
-            onClick={() => setIsComposerOpen(true)}
-            className="flex items-center gap-2 shadow-sm"
-          >
-            <Plus className="w-4 h-4" /> Submit Content
-          </Button>
+            <Button
+              variant="primary"
+              size="md"
+              disabled={!selectedWorkspaceId}
+              onClick={() => setIsComposerOpen(true)}
+              className="flex items-center gap-2 shadow-sm"
+            >
+              <Plus className="w-4 h-4" /> Submit Content
+            </Button>
+          </div>
         </div>
+
+        <PipelineStepper currentView="submission" onNavigate={onNavigate} />
       </div>
 
       {/* Metrics Counter Strip */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card className="p-4 bg-charcoal-900/90 border border-charcoal-800">
-          <span className="text-[11px] font-semibold text-charcoal-400 uppercase tracking-wider">
+        <Card className="p-4 bg-ink-900/90 border border-ink-800">
+          <span className="text-[11px] font-semibold uppercase text-ink-300 tracking-wider">
             Total Submissions
           </span>
           <div className="text-2xl font-bold text-ivory-50 mt-1">{metrics.total}</div>
-          <span className="text-[11px] text-charcoal-400 mt-1 block">Indexed in this workspace</span>
+          <span className="text-[11px] text-ink-300 mt-1 block">Indexed in this workspace</span>
         </Card>
 
-        <Card className="p-4 bg-charcoal-900/90 border border-charcoal-800">
-          <span className="text-[11px] font-semibold text-charcoal-400 uppercase tracking-wider">
+        <Card className="p-4 bg-ink-900/90 border border-ink-800">
+          <span className="text-[11px] font-semibold uppercase text-ink-300 tracking-wider">
             Total Extracted Words
           </span>
-          <div className="text-2xl font-bold text-copper-300 mt-1">
+          <div className="text-2xl font-bold text-amber-300 mt-1">
             {metrics.totalWords.toLocaleString()}
           </div>
-          <span className="text-[11px] text-charcoal-400 mt-1 block">Prepared for ClaimGuard</span>
+          <span className="text-[11px] text-ink-300 mt-1 block">Prepared for ClaimGuard</span>
         </Card>
 
-        <Card className="p-4 bg-charcoal-900/90 border border-charcoal-800">
-          <span className="text-[11px] font-semibold text-emerald-400 uppercase tracking-wider">
+        <Card className="p-4 bg-ink-900/90 border border-ink-800">
+          <span className="text-[11px] font-semibold uppercase text-emerald-400 tracking-wider">
             Ready for Verification
           </span>
           <div className="text-2xl font-bold text-emerald-300 mt-1">{metrics.completed}</div>
-          <span className="text-[11px] text-charcoal-400 mt-1 block">Parsed into semantic segments</span>
+          <span className="text-[11px] text-ink-300 mt-1 block">Parsed into semantic segments</span>
         </Card>
 
-        <Card className="p-4 bg-charcoal-900/90 border border-charcoal-800">
-          <span className="text-[11px] font-semibold text-rose-400 uppercase tracking-wider">
+        <Card className="p-4 bg-ink-900/90 border border-ink-800">
+          <span className="text-[11px] font-semibold uppercase text-scarlet-400 tracking-wider">
             Extraction Issues
           </span>
-          <div className="text-2xl font-bold text-rose-300 mt-1">{metrics.failed}</div>
-          <span className="text-[11px] text-charcoal-400 mt-1 block">Requires review or retry</span>
+          <div className="text-2xl font-bold text-scarlet-300 mt-1">{metrics.failed}</div>
+          <span className="text-[11px] text-ink-300 mt-1 block">Requires review or retry</span>
         </Card>
       </div>
 
@@ -334,64 +413,64 @@ export const ContentSubmissionPage: React.FC = () => {
       )}
 
       {/* Search and Filters Toolbar */}
-      <div className="flex flex-col md:flex-row items-center justify-between gap-3 p-3 rounded-xl bg-charcoal-900 border border-charcoal-800">
+      <div className="flex flex-col md:flex-row items-center justify-between gap-3 p-3 rounded-xl bg-ink-900 border border-ink-800">
         <div className="relative w-full md:w-80">
-          <Search className="w-4 h-4 text-charcoal-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-ink-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             aria-label="Search submissions"
             placeholder="Search by title, campaign, or keywords..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-charcoal-850 border border-charcoal-700/80 rounded-lg pl-9 pr-3 py-1.5 text-xs text-ivory-100 placeholder-charcoal-500 focus:outline-none focus:border-forest-600"
+            className="w-full bg-ink-850 border border-ink-700/80 rounded-lg pl-9 pr-3 py-1.5 text-xs text-ivory-100 placeholder-ink-500 focus:outline-none focus:border-verdant-600"
           />
         </div>
 
         <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
-          <div className="flex items-center gap-1.5 bg-charcoal-850 px-2.5 py-1.5 rounded-lg border border-charcoal-700/80 text-xs text-charcoal-300">
-            <Filter className="w-3.5 h-3.5 text-charcoal-400" />
+          <div className="flex items-center gap-1.5 bg-ink-850 px-2.5 py-1.5 rounded-lg border border-ink-700/80 text-xs text-ink-300">
+            <Filter className="w-3.5 h-3.5 text-ink-400" />
             <select
               aria-label="Filter by channel"
               value={selectedChannel}
               onChange={(e) => setSelectedChannel(e.target.value)}
               className="bg-transparent text-xs text-ivory-200 focus:outline-none cursor-pointer"
             >
-              <option value="all" className="bg-charcoal-900">All Channels</option>
+              <option value="all" className="bg-ink-900">All Channels</option>
               {CHANNEL_OPTIONS.map((c) => (
-                <option key={c.value} value={c.value} className="bg-charcoal-900">
+                <option key={c.value} value={c.value} className="bg-ink-900">
                   {c.label}
                 </option>
               ))}
             </select>
           </div>
 
-          <div className="flex items-center gap-1.5 bg-charcoal-850 px-2.5 py-1.5 rounded-lg border border-charcoal-700/80 text-xs text-charcoal-300">
+          <div className="flex items-center gap-1.5 bg-ink-850 px-2.5 py-1.5 rounded-lg border border-ink-700/80 text-xs text-ink-300">
             <select
               aria-label="Filter by status"
               value={selectedStatus}
               onChange={(e) => setSelectedStatus(e.target.value)}
               className="bg-transparent text-xs text-ivory-200 focus:outline-none cursor-pointer"
             >
-              <option value="all" className="bg-charcoal-900">All Statuses</option>
-              <option value="completed" className="bg-charcoal-900">Completed (Ready)</option>
-              <option value="processing" className="bg-charcoal-900">Processing</option>
-              <option value="failed" className="bg-charcoal-900">Failed / Corrupted</option>
+              <option value="all" className="bg-ink-900">All Statuses</option>
+              <option value="completed" className="bg-ink-900">Completed (Ready)</option>
+              <option value="processing" className="bg-ink-900">Processing</option>
+              <option value="failed" className="bg-ink-900">Failed / Corrupted</option>
             </select>
           </div>
 
-          <div className="flex items-center gap-1.5 bg-charcoal-850 px-2.5 py-1.5 rounded-lg border border-charcoal-700/80 text-xs text-charcoal-300">
+          <div className="flex items-center gap-1.5 bg-ink-850 px-2.5 py-1.5 rounded-lg border border-ink-700/80 text-xs text-ink-300">
             <select
               aria-label="Filter by format"
               value={selectedType}
               onChange={(e) => setSelectedType(e.target.value)}
               className="bg-transparent text-xs text-ivory-200 focus:outline-none cursor-pointer"
             >
-              <option value="all" className="bg-charcoal-900">All Formats</option>
-              <option value="direct_text" className="bg-charcoal-900">Direct Text</option>
-              <option value="pdf" className="bg-charcoal-900">PDF Documents</option>
-              <option value="docx" className="bg-charcoal-900">Word DOCX</option>
-              <option value="txt" className="bg-charcoal-900">Plain TXT / MD</option>
-              <option value="image" className="bg-charcoal-900">Images (PNG/JPG)</option>
+              <option value="all" className="bg-ink-900">All Formats</option>
+              <option value="direct_text" className="bg-ink-900">Direct Text</option>
+              <option value="pdf" className="bg-ink-900">PDF Documents</option>
+              <option value="docx" className="bg-ink-900">Word DOCX</option>
+              <option value="txt" className="bg-ink-900">Plain TXT / MD</option>
+              <option value="image" className="bg-ink-900">Images (PNG/JPG)</option>
             </select>
           </div>
 
@@ -400,7 +479,7 @@ export const ContentSubmissionPage: React.FC = () => {
             size="sm"
             onClick={fetchSubmissions}
             disabled={isSubmissionsLoading}
-            className="flex items-center gap-1.5 ml-auto"
+            className="flex items-center gap-1.5"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isSubmissionsLoading ? 'animate-spin' : ''}`} />
             Refresh
@@ -409,17 +488,17 @@ export const ContentSubmissionPage: React.FC = () => {
       </div>
 
       {/* Submissions List Table */}
-      <Card className="overflow-hidden border border-charcoal-800 bg-charcoal-900/90 shadow-sm">
+      <Card className="overflow-hidden border border-ink-800 bg-ink-900/90 shadow-sm">
         {isSubmissionsLoading && submissions.length === 0 ? (
-          <div className="p-12 text-center text-charcoal-400">
-            <RefreshCw className="w-8 h-8 animate-spin mx-auto text-forest-400 mb-3" />
+          <div className="p-12 text-center text-ink-300">
+            <RefreshCw className="w-8 h-8 animate-spin mx-auto text-verdant-400 mb-3" />
             <p className="text-sm">Loading ingested submissions...</p>
           </div>
         ) : submissions.length === 0 ? (
-          <div className="p-12 text-center text-charcoal-400">
-            <FileText className="w-10 h-10 mx-auto text-charcoal-600 mb-3" />
+          <div className="p-12 text-center text-ink-300">
+            <FileText className="w-10 h-10 mx-auto text-ink-500 mb-3" />
             <h3 className="text-base font-semibold text-ivory-100">No submissions found</h3>
-            <p className="text-xs text-charcoal-400 mt-1 max-w-sm mx-auto">
+            <p className="text-xs text-ink-300 mt-1 max-w-sm mx-auto">
               No content has been submitted under the selected workspace and filter criteria.
             </p>
             <Button
@@ -436,84 +515,85 @@ export const ContentSubmissionPage: React.FC = () => {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-charcoal-800 bg-charcoal-850/60 text-[11px] font-bold uppercase tracking-wider text-charcoal-400">
-                  <th className="py-3 px-4">Title &amp; Campaign</th>
-                  <th className="py-3 px-4">Format</th>
-                  <th className="py-3 px-4">Channel</th>
-                  <th className="py-3 px-4">Processing Status</th>
-                  <th className="py-3 px-4 text-center">Words</th>
-                  <th className="py-3 px-4 text-center">Segments</th>
-                  <th className="py-3 px-4">SHA-256 Fingerprint</th>
-                  <th className="py-3 px-4">Date Ingested</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
+                <tr className="border-b border-ink-800 bg-ink-850/60 text-[11px] font-bold uppercase tracking-wider text-ink-300">
+                  <th className="py-3 px-3">Title &amp; Campaign</th>
+                  <th className="py-3 px-2.5">Format</th>
+                  <th className="py-3 px-2.5">Channel</th>
+                  <th className="py-3 px-2.5">Status</th>
+                  <th className="py-3 px-2.5 text-center">Words / Segs</th>
+                  <th className="py-3 px-2.5">SHA-256</th>
+                  <th className="py-3 px-2.5">Ingested</th>
+                  <th className="py-3 px-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-charcoal-800/60 text-xs">
+              <tbody className="divide-y divide-ink-800/60 text-xs">
                 {submissions.map((sub) => (
                   <tr
                     key={sub.id}
-                    className="hover:bg-charcoal-850/40 transition-colors group"
+                    className="hover:bg-ink-850/40 transition-colors group"
                   >
-                    <td className="py-3.5 px-4">
+                    <td className="py-3 px-3 max-w-[230px]">
                       <button
                         type="button"
                         onClick={() => handleInspect(sub.id)}
-                        className="text-left font-semibold text-ivory-100 group-hover:text-forest-200 transition-colors focus:outline-none focus:underline"
+                        className="text-left font-semibold text-ivory-100 group-hover:text-verdant-200 transition-colors focus:outline-none focus:underline line-clamp-1"
+                        title={sub.title}
                       >
                         {sub.title}
                       </button>
-                      <div className="text-[11px] text-charcoal-400 mt-0.5 flex items-center gap-2">
+                      <div className="text-[11px] text-ink-300 mt-0.5 flex items-center gap-1.5 truncate">
                         {sub.campaign_name && (
-                          <span className="text-copper-400 font-medium">{sub.campaign_name}</span>
+                          <span className="text-amber-400 font-medium truncate">{sub.campaign_name}</span>
                         )}
                         {sub.original_filename && (
-                          <span className="text-charcoal-500 truncate max-w-[150px]">
+                          <span className="text-ink-300 truncate max-w-[120px]">
                             &bull; {sub.original_filename}
                           </span>
                         )}
                       </div>
                     </td>
 
-                    <td className="py-3.5 px-4 whitespace-nowrap">
+                    <td className="py-3 px-2.5 whitespace-nowrap">
                       <SubmissionFormatBadge type={sub.submission_type} />
                     </td>
 
-                    <td className="py-3.5 px-4 whitespace-nowrap text-charcoal-300 font-medium capitalize">
+                    <td className="py-3 px-2.5 whitespace-nowrap text-ink-200 font-medium capitalize">
                       {sub.channel.replace(/_/g, ' ')}
                     </td>
 
-                    <td className="py-3.5 px-4 whitespace-nowrap">
+                    <td className="py-3 px-2.5 whitespace-nowrap">
                       <SubmissionStatusBadge status={sub.status} hasError={sub.has_error} />
                     </td>
 
-                    <td className="py-3.5 px-4 text-center whitespace-nowrap text-ivory-200 font-medium">
-                      {sub.word_count.toLocaleString()}
+                    <td className="py-3 px-2.5 text-center whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1.5">
+                        <span className="text-ivory-200 font-medium">
+                          {sub.word_count.toLocaleString()}w
+                        </span>
+                        <span className="px-1.5 py-0.5 rounded bg-ink-800 text-ink-300 font-medium text-[11px]">
+                          {sub.segments_count}
+                        </span>
+                      </div>
                     </td>
 
-                    <td className="py-3.5 px-4 text-center whitespace-nowrap">
-                      <span className="px-2 py-0.5 rounded bg-charcoal-800 text-charcoal-300 font-medium">
-                        {sub.segments_count}
-                      </span>
-                    </td>
-
-                    <td className="py-3.5 px-4 whitespace-nowrap">
+                    <td className="py-3 px-2.5 whitespace-nowrap">
                       {sub.sha256_hash ? (
                         <button
                           type="button"
-                          className="flex items-center gap-1.5 font-mono text-[11px] text-charcoal-400 hover:text-copper-300 transition-colors"
+                          className="flex items-center gap-1 font-mono text-[11px] text-ink-300 hover:text-amber-400 transition-colors"
                           onClick={() => handleCopyHash(sub.sha256_hash!)}
                           title="Copy SHA-256 fingerprint"
                           aria-label={`Copy SHA-256 hash for ${sub.title}`}
                         >
-                          <Hash className="w-3 h-3 text-copper-400 shrink-0" />
-                          <span>{sub.sha256_hash.substring(0, 10)}...</span>
+                          <Hash className="w-3 h-3 text-amber-400 shrink-0" />
+                          <span>{sub.sha256_hash.substring(0, 8)}&hellip;</span>
                         </button>
                       ) : (
-                        <span className="text-charcoal-600 italic">None</span>
+                        <span className="text-ink-400 italic">None</span>
                       )}
                     </td>
 
-                    <td className="py-3.5 px-4 whitespace-nowrap text-charcoal-400 text-[11px]">
+                    <td className="py-3 px-2.5 whitespace-nowrap text-ink-300 text-[11px]">
                       {new Date(sub.created_at).toLocaleDateString(undefined, {
                         month: 'short',
                         day: 'numeric',
@@ -522,12 +602,23 @@ export const ContentSubmissionPage: React.FC = () => {
                       })}
                     </td>
 
-                    <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                      <div className="flex items-center justify-end gap-1.5">
+                    <td className="py-3 px-3 text-right whitespace-nowrap">
+                      <div className="flex items-center justify-end gap-1">
+                        <button
+                          type="button"
+                          onClick={() => handleRunClaimGuard(sub.id)}
+                          className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-amber-300 hover:text-ivory-50 bg-amber-950/60 hover:bg-amber-800/70 border border-amber-700/60 rounded transition-colors"
+                          title="Run ClaimGuard Verification"
+                          aria-label={`Run ClaimGuard on ${sub.title}`}
+                        >
+                          <SearchCheck className="w-3.5 h-3.5" />
+                          <span>Verify</span>
+                        </button>
+
                         <button
                           type="button"
                           onClick={() => handleInspect(sub.id)}
-                          className="p-1.5 text-charcoal-400 hover:text-forest-200 hover:bg-charcoal-800 rounded transition-colors"
+                          className="p-1.5 text-ink-300 hover:text-verdant-400 hover:bg-ink-800 rounded transition-colors"
                           title="Inspect Segmented Content"
                           aria-label={`Inspect ${sub.title}`}
                         >
@@ -538,7 +629,7 @@ export const ContentSubmissionPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => handleDownload(sub.id, sub.original_filename || 'document')}
-                            className="p-1.5 text-charcoal-400 hover:text-copper-300 hover:bg-charcoal-800 rounded transition-colors"
+                            className="p-1.5 text-ink-300 hover:text-amber-400 hover:bg-ink-800 rounded transition-colors"
                             title="Download Original Source File"
                             aria-label={`Download ${sub.original_filename}`}
                           >
@@ -551,7 +642,7 @@ export const ContentSubmissionPage: React.FC = () => {
                             type="button"
                             onClick={() => handleRetry(sub.id)}
                             disabled={isRetrying}
-                            className="p-1.5 text-amber-400 hover:text-amber-200 hover:bg-charcoal-800 rounded transition-colors"
+                            className="p-1.5 text-amber-400 hover:text-amber-200 hover:bg-ink-800 rounded transition-colors"
                             title="Retry Document Extraction"
                             aria-label={`Retry extraction for ${sub.title}`}
                           >
@@ -562,7 +653,7 @@ export const ContentSubmissionPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setPendingDelete({ id: sub.id, title: sub.title })}
-                          className="p-1.5 text-charcoal-500 hover:text-rose-400 hover:bg-charcoal-800 rounded transition-colors"
+                          className="p-1.5 text-ink-300 hover:text-scarlet-400 hover:bg-ink-800 rounded transition-colors"
                           title="Delete Submission"
                           aria-label={`Delete ${sub.title}`}
                         >
@@ -620,4 +711,4 @@ export const ContentSubmissionPage: React.FC = () => {
       />
     </div>
   );
-};
+}

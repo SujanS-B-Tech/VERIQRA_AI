@@ -11,7 +11,7 @@ import { Card, CardHeader, CardTitle, CardContent } from '../components/ui/Card'
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { AlertBanner } from '../components/ui/AlertBanner';
-import { History, ShieldCheck, GitCompare, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { History, ShieldCheck, GitCompare, CheckCircle2, AlertTriangle, Link } from 'lucide-react';
 
 export const AuditHistoryPage: React.FC = () => {
   const [workspaceId, setWorkspaceId] = useState('');
@@ -81,9 +81,9 @@ export const AuditHistoryPage: React.FC = () => {
         <div>
           <div className="flex items-center gap-2.5 mb-1">
             <h1 className="text-2xl font-bold text-ivory-50 tracking-tight">Version History &amp; Audit Logs</h1>
-            <Badge variant="forest">Module 8 Active</Badge>
+            <Badge variant="verdant">Module 8 Active</Badge>
           </div>
-          <p className="text-xs text-charcoal-300">
+          <p className="text-xs text-ink-300">
             Immutable content snapshots, unified version diffs, and SHA-256 hash-chained governance audit ledger.
           </p>
         </div>
@@ -110,14 +110,14 @@ export const AuditHistoryPage: React.FC = () => {
           className={`p-3.5 rounded-xl border flex items-center justify-between gap-3 text-xs ${
             chainCheck.is_valid
               ? 'bg-emerald-950/30 border-emerald-800/60 text-emerald-200'
-              : 'bg-rose-950/40 border-rose-800 text-rose-200'
+              : 'bg-scarlet-950/40 border-scarlet-800 text-scarlet-200'
           }`}
         >
           <div className="flex items-center gap-2.5">
             {chainCheck.is_valid ? (
               <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
             ) : (
-              <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+              <AlertTriangle className="w-4 h-4 text-scarlet-400 shrink-0" />
             )}
             <span>
               <strong>Audit Chain Integrity:</strong>{' '}
@@ -127,14 +127,14 @@ export const AuditHistoryPage: React.FC = () => {
             </span>
           </div>
           {chainCheck.latest_hash && (
-            <code className="text-[10px] font-mono text-charcoal-300 hidden sm:inline">
+            <code className="text-[10px] font-mono text-ink-300 hidden sm:inline">
               Head: {chainCheck.latest_hash.slice(0, 14)}...
             </code>
           )}
         </div>
       )}
 
-      <div className="border-b border-charcoal-800 flex gap-2 pb-1 text-xs" role="tablist">
+      <div className="border-b border-ink-800 flex gap-2 pb-1 text-xs" role="tablist">
         <button
           type="button"
           role="tab"
@@ -142,8 +142,8 @@ export const AuditHistoryPage: React.FC = () => {
           onClick={() => setActiveTab('versions')}
           className={`px-4 py-2 rounded-lg font-semibold flex items-center gap-2 ${
             activeTab === 'versions'
-              ? 'bg-forest-900/80 text-forest-200 border border-forest-700/60'
-              : 'text-charcoal-400 hover:text-ivory-100'
+              ? 'bg-verdant-900/80 text-verdant-200 border border-verdant-700/60'
+              : 'text-ink-300 hover:text-ivory-100'
           }`}
         >
           <History className="w-4 h-4" /> Submission Versions ({versions.length})
@@ -155,8 +155,8 @@ export const AuditHistoryPage: React.FC = () => {
           onClick={() => setActiveTab('audit')}
           className={`px-4 py-2 rounded-lg font-semibold flex items-center gap-2 ${
             activeTab === 'audit'
-              ? 'bg-forest-900/80 text-forest-200 border border-forest-700/60'
-              : 'text-charcoal-400 hover:text-ivory-100'
+              ? 'bg-verdant-900/80 text-verdant-200 border border-verdant-700/60'
+              : 'text-ink-300 hover:text-ivory-100'
           }`}
         >
           <ShieldCheck className="w-4 h-4" /> Immutable Audit Ledger ({auditLogs.length})
@@ -182,11 +182,12 @@ export const AuditHistoryPage: React.FC = () => {
             <Card>
               <CardHeader>
                 <CardTitle className="text-sm">
-                  Unified Diff: v{diffResult.from_version} &rarr; v{diffResult.to_version}
+                  <GitCompare className="w-4 h-4 text-amber-400" />
+                  <span>Unified Diff: v{diffResult.from_version} &rarr; v{diffResult.to_version}</span>
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <pre className="p-4 rounded-xl bg-charcoal-950 border border-charcoal-800 text-[11px] font-mono text-ivory-200 overflow-x-auto whitespace-pre-wrap">
+                <pre className="p-4 rounded-xl bg-ink-950 border border-ink-800 text-[11px] font-mono text-ivory-200 overflow-x-auto whitespace-pre-wrap">
                   {diffResult.unified_diff.length > 0
                     ? diffResult.unified_diff.join('\n')
                     : 'No textual differences detected.'}
@@ -196,21 +197,22 @@ export const AuditHistoryPage: React.FC = () => {
           )}
 
           {versions.map((v) => (
-            <Card key={v.id}>
+            <Card key={v.id} variant="elevated">
               <CardHeader>
                 <div className="flex items-center gap-2.5">
-                  <Badge variant="forest">v{v.version_number}</Badge>
+                  <Badge variant="verdant">v{v.version_number}</Badge>
                   <CardTitle className="text-sm">{v.change_summary}</CardTitle>
                 </div>
-                <div className="text-[11px] font-mono text-charcoal-400">
+                <div className="text-[11px] font-mono text-ink-300">
                   {v.word_count} words &bull; {new Date(v.created_at).toLocaleString()}
                 </div>
               </CardHeader>
               <CardContent className="space-y-2">
-                <div className="text-[11px] font-mono text-copper-300">
+                <div className="text-[11px] font-mono text-amber-300 flex items-center gap-2">
+                  <Link className="w-3 h-3" />
                   SHA-256: {v.sha256_hash} &bull; Event: {v.source_event}
                 </div>
-                <pre className="p-3 rounded-lg bg-charcoal-950 border border-charcoal-800 text-xs font-mono text-ivory-200 whitespace-pre-wrap max-h-48 overflow-y-auto">
+                <pre className="p-3 rounded-lg bg-ink-950 border border-ink-800 text-xs font-mono text-ivory-200 whitespace-pre-wrap max-h-48 overflow-y-auto">
                   {v.raw_text}
                 </pre>
               </CardContent>
@@ -222,7 +224,7 @@ export const AuditHistoryPage: React.FC = () => {
           <CardContent className="p-0">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-charcoal-950/60 text-charcoal-400 border-b border-charcoal-800 uppercase tracking-wider text-[10px]">
+                <thead className="bg-ink-950/60 text-ink-300 border-b border-ink-800 uppercase tracking-wider text-[10px]">
                   <tr>
                     <th className="px-5 py-3">Action</th>
                     <th className="px-5 py-3">Summary</th>
@@ -231,20 +233,20 @@ export const AuditHistoryPage: React.FC = () => {
                     <th className="px-5 py-3">Timestamp</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-charcoal-800 text-ivory-200">
+                <tbody className="divide-y divide-ink-800 text-ivory-200">
                   {auditLogs.map((log) => (
-                    <tr key={log.id} className="hover:bg-charcoal-850/40">
+                    <tr key={log.id} className="hover:bg-ink-850/40 transition-colors">
                       <td className="px-5 py-3">
-                        <Badge variant="copper" size="sm">{log.action}</Badge>
+                        <Badge variant="amber" size="sm">{log.action}</Badge>
                       </td>
                       <td className="px-5 py-3 max-w-md">{log.summary}</td>
-                      <td className="px-5 py-3 font-mono text-[11px] text-charcoal-300">
+                      <td className="px-5 py-3 font-mono text-[11px] text-ink-300">
                         {log.actor_email || 'system'}
                       </td>
-                      <td className="px-5 py-3 font-mono text-[11px] text-forest-300">
+                      <td className="px-5 py-3 font-mono text-[11px] text-verdant-300">
                         {log.entry_hash.slice(0, 12)}...
                       </td>
-                      <td className="px-5 py-3 font-mono text-[11px] text-charcoal-400 whitespace-nowrap">
+                      <td className="px-5 py-3 font-mono text-[11px] text-ink-300 whitespace-nowrap">
                         {new Date(log.created_at).toLocaleString()}
                       </td>
                     </tr>

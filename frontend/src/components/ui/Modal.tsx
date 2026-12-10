@@ -48,7 +48,7 @@ export const Modal: React.FC<ModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-charcoal-950/80 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink-950/80 backdrop-blur-md"
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
@@ -59,23 +59,23 @@ export const Modal: React.FC<ModalProps> = ({
       }}
     >
       <div
-        className={`w-full ${MAX_WIDTH_MAP[maxWidth]} max-h-[90vh] rounded-2xl bg-charcoal-900 border border-charcoal-750 shadow-2xl overflow-hidden flex flex-col`}
+        className={`w-full ${MAX_WIDTH_MAP[maxWidth]} max-h-[90vh] rounded-2xl bg-ink-900/80 backdrop-blur-md border border-ink-700/70 shadow-2xl overflow-hidden flex flex-col`}
       >
-        <div className="px-6 py-4 border-b border-charcoal-800 bg-charcoal-850/70 flex items-center justify-between gap-3 shrink-0">
+        <div className="px-6 py-4 border-b border-ink-800 bg-ink-850/70 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             {icon && <div className="shrink-0">{icon}</div>}
             <div className="min-w-0">
               <h2 id={titleId} className="text-base font-semibold text-ivory-50 truncate">
                 {title}
               </h2>
-              {subtitle && <p className="text-xs text-charcoal-400 truncate">{subtitle}</p>}
+              {subtitle && <p className="text-xs text-ink-300 truncate">{subtitle}</p>}
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="text-charcoal-400 hover:text-ivory-100 p-1.5 rounded-lg hover:bg-charcoal-800 transition-colors focus:outline-none focus:ring-2 focus:ring-forest-600"
+            className="text-ink-300 hover:text-ivory-100 p-1.5 rounded-lg hover:bg-ink-800 transition-colors focus:outline-none focus:ring-2 focus:ring-cerulean-500"
           >
             <X className="w-4 h-4" />
           </button>
@@ -84,7 +84,7 @@ export const Modal: React.FC<ModalProps> = ({
         <div className="p-6 overflow-y-auto flex-1">{children}</div>
 
         {footer && (
-          <div className="px-6 py-3.5 border-t border-charcoal-800 bg-charcoal-950/50 flex items-center justify-end gap-2 shrink-0">
+          <div className="px-6 py-3.5 border-t border-ink-800 bg-ink-950/50 flex items-center justify-end gap-2 shrink-0">
             {footer}
           </div>
         )}

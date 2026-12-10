@@ -17,16 +17,16 @@ export const StatusIndicator: React.FC<StatusIndicatorProps> = ({
 }) => {
   const dotColor = {
     online: 'bg-emerald-400',
-    offline: 'bg-rose-400',
+    offline: 'bg-scarlet-400',
     degraded: 'bg-amber-400',
-    syncing: 'bg-copper-400',
+    syncing: 'bg-amber-400',
   }[status];
 
   const pingColor = {
-    online: 'bg-emerald-400',
-    offline: 'bg-rose-400',
-    degraded: 'bg-amber-400',
-    syncing: 'bg-copper-400',
+    online: 'bg-emerald-300',
+    offline: 'bg-scarlet-300',
+    degraded: 'bg-amber-300',
+    syncing: 'bg-amber-300',
   }[status];
 
   const dotSize = size === 'sm' ? 'w-2 h-2' : 'w-2.5 h-2.5';
@@ -38,20 +38,19 @@ export const StatusIndicator: React.FC<StatusIndicatorProps> = ({
         {(status === 'online' || status === 'syncing') && (
           <span
             className={clsx(
-              'animate-ping absolute inline-flex rounded-full opacity-75',
+              'animate-pulse-gentle absolute inline-flex rounded-full opacity-60',
               pingSize,
               pingColor
             )}
           />
         )}
-        <span className={clsx('relative inline-flex rounded-full', dotSize, dotColor)} />
+        <span className={clsx('relative inline-flex rounded-full shadow-md', dotSize, dotColor, 'bg-opacity-90')} />
       </span>
       {label && (
-        <span className={clsx('font-medium text-ivory-200 capitalize', size === 'sm' ? 'text-xs' : 'text-sm')}>
+        <span className={clsx('font-medium capitalize', size === 'sm' ? 'text-xs text-ink-300' : 'text-sm text-ink-200')}>
           {label}
         </span>
       )}
     </div>
   );
 };
-

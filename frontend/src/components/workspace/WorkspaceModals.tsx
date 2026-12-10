@@ -17,7 +17,7 @@ interface ModalErrorProps {
 
 const ModalError: React.FC<ModalErrorProps> = ({ error }) =>
   error ? (
-    <div role="alert" className="p-3 rounded-lg bg-rose-950/50 border border-rose-800 text-xs text-rose-300">
+    <div role="alert" className="p-3 rounded-lg bg-scarlet-950/50 border border-scarlet-800 text-xs text-scarlet-300">
       {error}
     </div>
   ) : null;
@@ -74,7 +74,7 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. AcuHealth Biopharma"
-              className="w-full bg-charcoal-950 border border-charcoal-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-forest-600"
+              className="w-full bg-ink-950 border border-ink-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-verdant-600"
             />
           </div>
           <div>
@@ -86,7 +86,7 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
               value={industry}
               onChange={(e) => setIndustry(e.target.value)}
               placeholder="e.g. Healthcare & Biotech"
-              className="w-full bg-charcoal-950 border border-charcoal-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-forest-600"
+              className="w-full bg-ink-950 border border-ink-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-verdant-600"
             />
           </div>
           <div>
@@ -97,7 +97,7 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
               onChange={(e) => setDescription(e.target.value)}
               rows={2}
               placeholder="Brand mission, market focus, and scope"
-              className="w-full bg-charcoal-950 border border-charcoal-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-forest-600"
+              className="w-full bg-ink-950 border border-ink-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-verdant-600"
             />
           </div>
           <div>
@@ -108,7 +108,7 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
               value={website}
               onChange={(e) => setWebsite(e.target.value)}
               placeholder="https://brand.com"
-              className="w-full bg-charcoal-950 border border-charcoal-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-forest-600"
+              className="w-full bg-ink-950 border border-ink-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-verdant-600"
             />
           </div>
         </form>
@@ -187,7 +187,7 @@ export const AddFactModal: React.FC<AddFactModalProps> = ({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Clinical Trial Response Rate"
-              className="w-full bg-charcoal-950 border border-charcoal-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-forest-600"
+              className="w-full bg-ink-950 border border-ink-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-verdant-600"
             />
           </div>
           <div>
@@ -199,7 +199,7 @@ export const AddFactModal: React.FC<AddFactModalProps> = ({
               value={statement}
               onChange={(e) => setStatement(e.target.value)}
               placeholder="e.g. AcuBio-412 achieved an 87.4% objective response rate in Phase III trials."
-              className="w-full bg-charcoal-950 border border-charcoal-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-forest-600"
+              className="w-full bg-ink-950 border border-ink-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-verdant-600"
             />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -212,7 +212,7 @@ export const AddFactModal: React.FC<AddFactModalProps> = ({
                 value={sourceName}
                 onChange={(e) => setSourceName(e.target.value)}
                 placeholder="e.g. New England Journal of Medicine"
-                className="w-full bg-charcoal-950 border border-charcoal-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-forest-600"
+                className="w-full bg-ink-950 border border-ink-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-verdant-600"
               />
             </div>
             <div>
@@ -224,7 +224,7 @@ export const AddFactModal: React.FC<AddFactModalProps> = ({
                 value={sourceRef}
                 onChange={(e) => setSourceRef(e.target.value)}
                 placeholder="e.g. https://doi.org/... or REF-009"
-                className="w-full bg-charcoal-950 border border-charcoal-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-forest-600"
+                className="w-full bg-ink-950 border border-ink-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-verdant-600"
               />
             </div>
           </div>
@@ -235,7 +235,7 @@ export const AddFactModal: React.FC<AddFactModalProps> = ({
                 id="fact-status"
                 value={status}
                 onChange={(e) => setStatus(e.target.value as FactStatus)}
-                className="w-full bg-charcoal-950 border border-charcoal-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-forest-600"
+                className="w-full bg-ink-950 border border-ink-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-verdant-600"
               >
                 <option value="verified">Verified (ClaimGuard Approved)</option>
                 <option value="pending_verification">Pending Verification</option>
@@ -250,7 +250,7 @@ export const AddFactModal: React.FC<AddFactModalProps> = ({
                 required
                 value={owner}
                 onChange={(e) => setOwner(e.target.value)}
-                className="w-full bg-charcoal-950 border border-charcoal-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-forest-600"
+                className="w-full bg-ink-950 border border-ink-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-verdant-600"
               />
             </div>
           </div>
@@ -325,7 +325,7 @@ export const AddTermModal: React.FC<AddTermModalProps> = ({
               value={term}
               onChange={(e) => setTerm(e.target.value)}
               placeholder="e.g. miracle cure"
-              className="w-full bg-charcoal-950 border border-charcoal-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-forest-600"
+              className="w-full bg-ink-950 border border-ink-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-verdant-600"
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -335,7 +335,7 @@ export const AddTermModal: React.FC<AddTermModalProps> = ({
                 id="term-type"
                 value={termType}
                 onChange={(e) => setTermType(e.target.value as TermType)}
-                className="w-full bg-charcoal-950 border border-charcoal-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-forest-600"
+                className="w-full bg-ink-950 border border-ink-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-verdant-600"
               >
                 <option value="prohibited_word">Prohibited Word</option>
                 <option value="approved_term">Approved Trademark</option>
@@ -349,7 +349,7 @@ export const AddTermModal: React.FC<AddTermModalProps> = ({
                 id="term-severity"
                 value={severity}
                 onChange={(e) => setSeverity(e.target.value as RuleSeverity)}
-                className="w-full bg-charcoal-950 border border-charcoal-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-forest-600"
+                className="w-full bg-ink-950 border border-ink-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-verdant-600"
               >
                 <option value="critical">Critical</option>
                 <option value="high">High</option>
@@ -365,7 +365,7 @@ export const AddTermModal: React.FC<AddTermModalProps> = ({
               value={preferredAlt}
               onChange={(e) => setPreferredAlt(e.target.value)}
               placeholder="e.g. targeted biologic therapy"
-              className="w-full bg-charcoal-950 border border-charcoal-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-forest-600"
+              className="w-full bg-ink-950 border border-ink-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-verdant-600"
             />
           </div>
           <div>
@@ -376,7 +376,7 @@ export const AddTermModal: React.FC<AddTermModalProps> = ({
               onChange={(e) => setNotes(e.target.value)}
               rows={2}
               placeholder="Reasoning, regulatory rationale, or scope"
-              className="w-full bg-charcoal-950 border border-charcoal-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-forest-600"
+              className="w-full bg-ink-950 border border-ink-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-verdant-600"
             />
           </div>
         </form>
@@ -448,7 +448,7 @@ export const AddDisclaimerModal: React.FC<AddDisclaimerModalProps> = ({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Mandatory FDA Therapeutic Notice"
-              className="w-full bg-charcoal-950 border border-charcoal-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-forest-600"
+              className="w-full bg-ink-950 border border-ink-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-verdant-600"
             />
           </div>
           <div>
@@ -457,7 +457,7 @@ export const AddDisclaimerModal: React.FC<AddDisclaimerModalProps> = ({
               id="disc-type"
               value={discType}
               onChange={(e) => setDiscType(e.target.value as DisclaimerType)}
-              className="w-full bg-charcoal-950 border border-charcoal-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-forest-600"
+              className="w-full bg-ink-950 border border-ink-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-verdant-600"
             >
               <option value="mandatory">Mandatory</option>
               <option value="promotional">Promotional</option>
@@ -474,7 +474,7 @@ export const AddDisclaimerModal: React.FC<AddDisclaimerModalProps> = ({
               value={statement}
               onChange={(e) => setStatement(e.target.value)}
               placeholder="Exact legal wording required..."
-              className="w-full bg-charcoal-950 border border-charcoal-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-forest-600"
+              className="w-full bg-ink-950 border border-ink-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-verdant-600"
             />
           </div>
           <div>
@@ -487,7 +487,7 @@ export const AddDisclaimerModal: React.FC<AddDisclaimerModalProps> = ({
               value={channelsInput}
               onChange={(e) => setChannelsInput(e.target.value)}
               placeholder="landing_page, social_media, print"
-              className="w-full bg-charcoal-950 border border-charcoal-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-forest-600"
+              className="w-full bg-ink-950 border border-ink-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-verdant-600"
             />
           </div>
         </form>
@@ -565,7 +565,7 @@ export const AddRuleModal: React.FC<AddRuleModalProps> = ({
                 id="rule-cat"
                 value={category}
                 onChange={(e) => setCategory(e.target.value as RuleCategory)}
-                className="w-full bg-charcoal-950 border border-charcoal-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-forest-600"
+                className="w-full bg-ink-950 border border-ink-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-verdant-600"
               >
                 <option value="tone">Tone</option>
                 <option value="language">Language</option>
@@ -580,7 +580,7 @@ export const AddRuleModal: React.FC<AddRuleModalProps> = ({
                 id="rule-type"
                 value={ruleType}
                 onChange={(e) => setRuleType(e.target.value as RuleType)}
-                className="w-full bg-charcoal-950 border border-charcoal-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-forest-600"
+                className="w-full bg-ink-950 border border-ink-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-verdant-600"
               >
                 <option value="mandatory">Mandatory</option>
                 <option value="prohibited">Prohibited</option>
@@ -593,7 +593,7 @@ export const AddRuleModal: React.FC<AddRuleModalProps> = ({
                 id="rule-sev"
                 value={severity}
                 onChange={(e) => setSeverity(e.target.value as RuleSeverity)}
-                className="w-full bg-charcoal-950 border border-charcoal-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-forest-600"
+                className="w-full bg-ink-950 border border-ink-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-verdant-600"
               >
                 <option value="critical">Critical</option>
                 <option value="high">High</option>
@@ -610,7 +610,7 @@ export const AddRuleModal: React.FC<AddRuleModalProps> = ({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Active Clinical Voice"
-              className="w-full bg-charcoal-950 border border-charcoal-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-forest-600"
+              className="w-full bg-ink-950 border border-ink-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-verdant-600"
             />
           </div>
           <div>
@@ -622,7 +622,7 @@ export const AddRuleModal: React.FC<AddRuleModalProps> = ({
               value={instruction}
               onChange={(e) => setInstruction(e.target.value)}
               placeholder="Clear requirement statement for the writer and validator..."
-              className="w-full bg-charcoal-950 border border-charcoal-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-forest-600"
+              className="w-full bg-ink-950 border border-ink-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-verdant-600"
             />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -634,7 +634,7 @@ export const AddRuleModal: React.FC<AddRuleModalProps> = ({
                 value={positive}
                 onChange={(e) => setPositive(e.target.value)}
                 placeholder="Approved phrasing..."
-                className="w-full bg-charcoal-950 border border-charcoal-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-forest-600"
+                className="w-full bg-ink-950 border border-ink-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-verdant-600"
               />
             </div>
             <div>
@@ -645,7 +645,7 @@ export const AddRuleModal: React.FC<AddRuleModalProps> = ({
                 value={negative}
                 onChange={(e) => setNegative(e.target.value)}
                 placeholder="Non-compliant phrasing..."
-                className="w-full bg-charcoal-950 border border-charcoal-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-forest-600"
+                className="w-full bg-ink-950 border border-ink-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-verdant-600"
               />
             </div>
           </div>
@@ -707,7 +707,7 @@ export const UploadAssetModal: React.FC<UploadAssetModalProps> = ({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Master Logo SVG"
-              className="w-full bg-charcoal-950 border border-charcoal-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-forest-600"
+              className="w-full bg-ink-950 border border-ink-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-verdant-600"
             />
           </div>
           <div>
@@ -716,7 +716,7 @@ export const UploadAssetModal: React.FC<UploadAssetModalProps> = ({
               id="asset-type"
               value={assetType}
               onChange={(e) => setAssetType(e.target.value as AssetType)}
-              className="w-full bg-charcoal-950 border border-charcoal-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-forest-600"
+              className="w-full bg-ink-950 border border-ink-750 rounded-lg px-3 py-2 text-ivory-100 mt-1 focus:outline-none focus:border-verdant-600"
             >
               <option value="logo">Logo</option>
               <option value="brand_image">Brand Image</option>
@@ -735,7 +735,7 @@ export const UploadAssetModal: React.FC<UploadAssetModalProps> = ({
               required
               accept=".png,.jpg,.jpeg,.svg,.webp,.pdf,.docx,.json"
               onChange={(e) => setFile(e.target.files ? e.target.files[0] : null)}
-              className="w-full bg-charcoal-950 border border-charcoal-750 rounded-lg p-2 text-ivory-100 mt-1 file:mr-3 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-forest-800 file:text-ivory-50 hover:file:bg-forest-700"
+              className="w-full bg-ink-950 border border-ink-750 rounded-lg p-2 text-ivory-100 mt-1 file:mr-3 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-verdant-800 file:text-ivory-50 hover:file:bg-verdant-700"
             />
           </div>
         </form>

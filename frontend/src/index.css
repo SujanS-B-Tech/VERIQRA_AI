@@ -8,15 +8,36 @@
   }
 
   body {
-    @apply bg-charcoal-950 text-ivory-100 font-sans antialiased selection:bg-copper-500/30 selection:text-ivory-50;
+    @apply bg-ink-950 text-ivory-50 font-sans antialiased selection:bg-verdant-500/30 selection:text-ivory-50;
     min-height: 100vh;
   }
 
+  /* Focus-visible: distinctive ring for keyboard navigation */
   :focus-visible {
-    @apply outline-none ring-2 ring-forest-500 ring-offset-2 ring-offset-charcoal-950;
+    @apply outline-none ring-2 ring-cerulean-500 ring-offset-2 ring-offset-ink-950;
+  }
+
+  /* Custom scrollbar for dark theme */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #0F1412;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #242D2A;
+    border-radius: 3px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #363C39;
   }
 }
 
+/* Animation utilities */
 @keyframes fadeIn {
   from {
     opacity: 0;
@@ -28,25 +49,78 @@
   }
 }
 
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulseGentle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+
 .animate-fade-in {
   animation: fadeIn 180ms ease-out;
 }
 
-/* Custom subtle scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+.animate-slide-up {
+  animation: slideUp 200ms ease-out;
 }
 
-::-webkit-scrollbar-track {
-  background: #0F1412;
+.animate-pulse-gentle {
+  animation: pulseGentle 3s ease-in-out infinite;
 }
 
-::-webkit-scrollbar-thumb {
-  background: #242D2A;
-  border-radius: 3px;
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: #363C39;
+/* Typography enhancements */
+h1, h2, h3, h4, h5, h6 {
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+h1 { font-size: 1.75rem; line-height: 1.2; }
+h2 { font-size: 1.5rem; line-height: 1.3; }
+h3 { font-size: 1.25rem; line-height: 1.4; }
+
+/* Code block styling for evidence snippets */
+code {
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+}
+
+pre {
+  @apply font-mono text-xs overflow-x-auto;
+}
+
+/* Typography for governance content areas */
+.governance-content {
+  @apply max-w-none;
+  max-width: 65ch;
+}
+
+@layer components {
+  .prose {
+    color: inherit;
+    line-height: 1.6;
+  }
+  .prose-invert {
+    color: #c6b99e;
+  }
+  .prose-sm {
+    font-size: 0.875rem;
+    line-height: 1.6;
+  }
 }

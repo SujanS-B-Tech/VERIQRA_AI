@@ -127,8 +127,8 @@ export const SubmissionComposerModal: React.FC<SubmissionComposerModalProps> = (
       subtitle={`Workspace: ${workspaceName}`}
       maxWidth="2xl"
       icon={
-        <div className="w-9 h-9 rounded-lg bg-forest-900/80 border border-forest-700 flex items-center justify-center">
-          <UploadCloud className="w-5 h-5 text-forest-300" />
+        <div className="w-9 h-9 rounded-lg bg-verdant-900/80 border border-verdant-700 flex items-center justify-center">
+          <UploadCloud className="w-5 h-5 text-verdant-300" />
         </div>
       }
       footer={
@@ -158,7 +158,7 @@ export const SubmissionComposerModal: React.FC<SubmissionComposerModalProps> = (
       }
     >
       <div className="space-y-4">
-        <div className="flex border-b border-charcoal-800 gap-6" role="tablist" aria-label="Submission mode">
+        <div className="flex border-b border-ink-800 gap-6" role="tablist" aria-label="Submission mode">
           <button
             type="button"
             role="tab"
@@ -166,8 +166,8 @@ export const SubmissionComposerModal: React.FC<SubmissionComposerModalProps> = (
             onClick={() => setComposerMode('upload')}
             className={`pb-3 text-xs font-semibold flex items-center gap-2 border-b-2 transition-colors ${
               composerMode === 'upload'
-                ? 'border-forest-500 text-forest-300'
-                : 'border-transparent text-charcoal-400 hover:text-ivory-300'
+                ? 'border-verdant-500 text-verdant-300'
+                : 'border-transparent text-ink-300 hover:text-ivory-300'
             }`}
           >
             <UploadCloud className="w-4 h-4" /> Upload Document or Creative
@@ -179,8 +179,8 @@ export const SubmissionComposerModal: React.FC<SubmissionComposerModalProps> = (
             onClick={() => setComposerMode('text')}
             className={`pb-3 text-xs font-semibold flex items-center gap-2 border-b-2 transition-colors ${
               composerMode === 'text'
-                ? 'border-forest-500 text-forest-300'
-                : 'border-transparent text-charcoal-400 hover:text-ivory-300'
+                ? 'border-verdant-500 text-verdant-300'
+                : 'border-transparent text-ink-300 hover:text-ivory-300'
             }`}
           >
             <FileText className="w-4 h-4" /> Direct Copy Composer
@@ -189,15 +189,15 @@ export const SubmissionComposerModal: React.FC<SubmissionComposerModalProps> = (
 
         <form id="submission-composer-form" onSubmit={handleSubmit} className="space-y-4">
           {composerError && (
-            <div role="alert" className="p-3 rounded-lg bg-rose-950/50 border border-rose-800/80 flex items-center gap-2 text-rose-200 text-xs">
-              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+            <div role="alert" className="p-3 rounded-lg bg-scarlet-950/50 border border-scarlet-800/80 flex items-center gap-2 text-scarlet-200 text-xs">
+              <AlertCircle className="w-4 h-4 text-scarlet-400 shrink-0" />
               <span>{composerError}</span>
             </div>
           )}
 
           {composerMode === 'upload' ? (
             <div>
-              <span className="block text-xs font-semibold text-charcoal-300 mb-1.5">
+              <span className="block text-xs font-semibold text-ink-300 mb-1.5">
                 Source File (PDF, Word DOCX, TXT, or Image)
               </span>
               <div
@@ -207,10 +207,10 @@ export const SubmissionComposerModal: React.FC<SubmissionComposerModalProps> = (
                 onDrop={handleDrop}
                 className={`relative border-2 border-dashed rounded-xl p-6 text-center transition-all ${
                   dragActive
-                    ? 'border-forest-500 bg-forest-950/20'
+                    ? 'border-verdant-500 bg-verdant-950/20'
                     : uploadedFile
-                      ? 'border-forest-700/80 bg-charcoal-850'
-                      : 'border-charcoal-700 hover:border-charcoal-600 bg-charcoal-850/50'
+                      ? 'border-verdant-700/80 bg-ink-850'
+                      : 'border-ink-700 hover:border-ink-600 bg-ink-850/50'
                 }`}
               >
                 <input
@@ -222,12 +222,12 @@ export const SubmissionComposerModal: React.FC<SubmissionComposerModalProps> = (
                 />
 
                 {uploadedFile ? (
-                  <div className="flex items-center justify-between p-2 rounded-lg bg-charcoal-800 border border-charcoal-700">
+                  <div className="flex items-center justify-between p-2 rounded-lg bg-ink-800 border border-ink-700">
                     <div className="flex items-center gap-3">
-                      <FileText className="w-6 h-6 text-forest-400" />
+                      <FileText className="w-6 h-6 text-verdant-400" />
                       <div className="text-left">
                         <p className="text-xs font-bold text-ivory-100">{uploadedFile.name}</p>
-                        <p className="text-[11px] text-charcoal-400">
+                        <p className="text-[11px] text-ink-400">
                           {(uploadedFile.size / 1024).toFixed(1)} KB &bull; {uploadedFile.type || 'Document'}
                         </p>
                       </div>
@@ -236,18 +236,18 @@ export const SubmissionComposerModal: React.FC<SubmissionComposerModalProps> = (
                       type="button"
                       onClick={() => setUploadedFile(null)}
                       aria-label="Clear selected file"
-                      className="p-1 text-charcoal-400 hover:text-rose-400"
+                      className="p-1 text-ink-400 hover:text-scarlet-400"
                     >
                       <X className="w-4 h-4" />
                     </button>
                   </div>
                 ) : (
                   <label htmlFor="submission-file-upload" className="cursor-pointer block">
-                    <UploadCloud className="w-10 h-10 text-charcoal-500 mx-auto mb-2" />
+                    <UploadCloud className="w-10 h-10 text-ink-500 mx-auto mb-2" />
                     <p className="text-xs font-semibold text-ivory-200">
                       Click to select a document or drag and drop here
                     </p>
-                    <p className="text-[11px] text-charcoal-400 mt-1">
+                    <p className="text-[11px] text-ink-400 mt-1">
                       Supported formats: PDF, DOCX, TXT, MD, PNG, JPG, WEBP (Max 20MB)
                     </p>
                   </label>
@@ -257,10 +257,10 @@ export const SubmissionComposerModal: React.FC<SubmissionComposerModalProps> = (
           ) : (
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label htmlFor="submission-raw-text" className="text-xs font-semibold text-charcoal-300">
+                <label htmlFor="submission-raw-text" className="text-xs font-semibold text-ink-300">
                   Direct Content Text
                 </label>
-                <span className="text-[11px] text-charcoal-400">
+                <span className="text-[11px] text-ink-400">
                   {rawText.length} characters &bull; {rawText.trim() ? rawText.trim().split(/\s+/).length : 0} words
                 </span>
               </div>
@@ -271,14 +271,14 @@ export const SubmissionComposerModal: React.FC<SubmissionComposerModalProps> = (
                 value={rawText}
                 onChange={(e) => setRawText(e.target.value)}
                 placeholder="Paste or write your campaign text, marketing copy, press release, or packaging disclaimers here..."
-                className="w-full bg-charcoal-850 border border-charcoal-700 rounded-lg p-3 text-xs text-ivory-100 placeholder-charcoal-500 focus:outline-none focus:border-forest-600 font-mono"
+                className="w-full bg-ink-850 border border-ink-700 rounded-lg p-3 text-xs text-ivory-100 placeholder-ink-500 focus:outline-none focus:border-verdant-600 font-mono"
               />
             </div>
           )}
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="submission-title" className="block text-xs font-semibold text-charcoal-300 mb-1">
+              <label htmlFor="submission-title" className="block text-xs font-semibold text-ink-300 mb-1">
                 Submission Title *
               </label>
               <input
@@ -288,12 +288,12 @@ export const SubmissionComposerModal: React.FC<SubmissionComposerModalProps> = (
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g. Q3 Clinical Trial Press Release"
-                className="w-full bg-charcoal-850 border border-charcoal-700 rounded-lg px-3 py-2 text-xs text-ivory-100 placeholder-charcoal-500 focus:outline-none focus:border-forest-600"
+                className="w-full bg-ink-850 border border-ink-700 rounded-lg px-3 py-2 text-xs text-ivory-100 placeholder-ink-500 focus:outline-none focus:border-verdant-600"
               />
             </div>
 
             <div>
-              <label htmlFor="submission-campaign" className="block text-xs font-semibold text-charcoal-300 mb-1">
+              <label htmlFor="submission-campaign" className="block text-xs font-semibold text-ink-300 mb-1">
                 Campaign / Initiative (Optional)
               </label>
               <input
@@ -302,23 +302,23 @@ export const SubmissionComposerModal: React.FC<SubmissionComposerModalProps> = (
                 value={campaign}
                 onChange={(e) => setCampaign(e.target.value)}
                 placeholder="e.g. ACU-402 Global Launch"
-                className="w-full bg-charcoal-850 border border-charcoal-700 rounded-lg px-3 py-2 text-xs text-ivory-100 placeholder-charcoal-500 focus:outline-none focus:border-forest-600"
+                className="w-full bg-ink-850 border border-ink-700 rounded-lg px-3 py-2 text-xs text-ivory-100 placeholder-ink-500 focus:outline-none focus:border-verdant-600"
               />
             </div>
           </div>
 
           <div>
-            <label htmlFor="submission-channel" className="block text-xs font-semibold text-charcoal-300 mb-1">
+            <label htmlFor="submission-channel" className="block text-xs font-semibold text-ink-300 mb-1">
               Distribution / Publication Channel *
             </label>
             <select
               id="submission-channel"
               value={channel}
               onChange={(e) => setChannel(e.target.value as ContentChannel)}
-              className="w-full bg-charcoal-850 border border-charcoal-700 rounded-lg px-3 py-2 text-xs text-ivory-100 focus:outline-none focus:border-forest-600 cursor-pointer"
+              className="w-full bg-ink-850 border border-ink-700 rounded-lg px-3 py-2 text-xs text-ivory-100 focus:outline-none focus:border-verdant-600 cursor-pointer"
             >
               {CHANNEL_OPTIONS.map((c) => (
-                <option key={c.value} value={c.value} className="bg-charcoal-900">
+                <option key={c.value} value={c.value} className="bg-ink-900">
                   {c.label}
                 </option>
               ))}

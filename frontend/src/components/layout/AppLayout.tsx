@@ -30,7 +30,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
   return (
-    <div className="flex h-screen bg-charcoal-950 text-ivory-100 overflow-hidden font-sans">
+    <div className="flex h-screen bg-ink-950 text-ivory-100 overflow-hidden font-sans">
       {/* Sidebar (fixed drawer on mobile, persistent column on lg+) */}
       <Sidebar
         currentView={currentView}
@@ -53,8 +53,8 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
           currentView={currentView}
         />
 
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
-          <div className="max-w-6xl mx-auto space-y-8">
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6">
+          <div className="max-w-7xl mx-auto space-y-6">
             {children}
           </div>
         </main>

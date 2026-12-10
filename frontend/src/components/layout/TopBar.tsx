@@ -39,9 +39,9 @@ export const TopBar: React.FC<TopBarProps> = ({
     return 'offline';
   };
 
-  const roleVariantMap: Record<UserRole, 'forest' | 'copper' | 'success' | 'charcoal'> = {
-    admin: 'forest',
-    brand_manager: 'copper',
+  const roleVariantMap: Record<UserRole, 'verdant' | 'amber' | 'success' | 'charcoal'> = {
+    admin: 'verdant',
+    brand_manager: 'amber',
     reviewer: 'success',
     content_creator: 'charcoal',
   };
@@ -62,41 +62,41 @@ export const TopBar: React.FC<TopBarProps> = ({
   const viewBreadcrumb = BREADCRUMB_MAP[currentView] || BREADCRUMB_MAP.foundation;
 
   return (
-    <header className="h-16 border-b border-charcoal-800 bg-charcoal-900/90 backdrop-blur-sm px-4 sm:px-6 flex items-center justify-between gap-3 sticky top-0 z-10 select-none">
+    <header className="h-16 border-b border-ink-800 bg-ink-900/90 backdrop-blur-sm px-4 sm:px-6 flex items-center justify-between gap-3 sticky top-0 z-10 select-none">
       {/* Breadcrumb & Mobile Menu Trigger */}
       <div className="flex items-center gap-3 min-w-0">
         <button
           type="button"
           onClick={onOpenMobileMenu}
           aria-label="Open navigation menu"
-          className="lg:hidden p-2 rounded-lg text-charcoal-300 hover:text-ivory-100 hover:bg-charcoal-800 border border-charcoal-800"
+          className="lg:hidden p-2 rounded-lg text-ink-300 hover:text-ivory-100 hover:bg-ink-800 border border-ink-800"
         >
           <Menu className="w-4 h-4" />
         </button>
 
         <div className="flex items-center gap-2 text-xs min-w-0">
-          <span className="text-charcoal-400 font-medium hidden sm:inline">Veriqra Platform</span>
-          <span className="text-charcoal-600 hidden sm:inline">/</span>
-          <span className="text-forest-400 font-semibold truncate">{viewBreadcrumb}</span>
+          <span className="text-ink-300 font-medium hidden sm:inline">Veriqra Platform</span>
+          <span className="text-ink-500 hidden sm:inline">/</span>
+          <span className="text-verdant-400 font-semibold truncate">{viewBreadcrumb}</span>
         </div>
       </div>
 
       {/* Real-time System Diagnostics, User Menu & Actions */}
       <div className="flex items-center gap-2.5 sm:gap-3.5 shrink-0">
         {/* Status Pill */}
-        <div className="hidden sm:flex items-center gap-3 px-3 py-1.5 rounded-lg bg-charcoal-850 border border-charcoal-750 text-xs">
+        <div className="hidden sm:flex items-center gap-3 px-3 py-1.5 rounded-lg bg-ink-850 border border-ink-700/80 text-xs">
           <StatusIndicator
             status={getIndicatorStatus()}
             label={systemStatus}
             size="sm"
           />
           {latencyMs !== null && (
-            <span className="text-[11px] font-mono text-charcoal-300 border-l border-charcoal-700 pl-2.5">
+            <span className="text-[11px] font-mono text-ink-300 border-l border-ink-700 pl-2.5">
               {latencyMs}ms
             </span>
           )}
           {dbDialect && (
-            <span className="text-[11px] font-mono uppercase text-copper-400 border-l border-charcoal-700 pl-2.5">
+            <span className="text-[11px] font-mono uppercase text-amber-400 border-l border-ink-700 pl-2.5">
               {dbDialect}
             </span>
           )}
@@ -124,8 +124,8 @@ export const TopBar: React.FC<TopBarProps> = ({
           <Button
             variant="ghost"
             size="sm"
-            leftIcon={<BookOpen className="w-3.5 h-3.5 text-charcoal-400" />}
-            rightIcon={<ExternalLink className="w-3 h-3 text-charcoal-500" />}
+            leftIcon={<BookOpen className="w-3.5 h-3.5 text-ink-300" />}
+            rightIcon={<ExternalLink className="w-3 h-3 text-ink-400" />}
           >
             Swagger
           </Button>
@@ -133,18 +133,18 @@ export const TopBar: React.FC<TopBarProps> = ({
 
         {/* User Authentication Menu */}
         {isAuthenticated && user ? (
-          <div className="flex items-center gap-2 pl-2 border-l border-charcoal-800">
+          <div className="flex items-center gap-2 pl-2 border-l border-ink-800">
             <button
               type="button"
               onClick={onOpenProfile}
               aria-label={`Open profile for ${user.full_name}`}
-              className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-charcoal-800 border border-charcoal-750 transition-colors group"
+              className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-ink-800 border border-ink-700/80 transition-colors group"
             >
-              <div className="w-6 h-6 rounded-full bg-forest-800 border border-forest-600/70 flex items-center justify-center font-bold text-[11px] text-ivory-50">
+              <div className="w-6 h-6 rounded-full bg-verdant-800 border border-verdant-600/70 flex items-center justify-center font-bold text-[11px] text-ivory-50">
                 {user.full_name.charAt(0).toUpperCase()}
               </div>
               <div className="text-left hidden lg:block">
-                <p className="text-xs font-semibold text-ivory-100 group-hover:text-copper-400 transition-colors leading-none">
+                <p className="text-xs font-semibold text-ivory-100 group-hover:text-amber-400 transition-colors leading-none">
                   {user.full_name}
                 </p>
               </div>
@@ -157,7 +157,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               variant="ghost"
               size="sm"
               onClick={logout}
-              className="text-charcoal-400 hover:text-rose-400"
+              className="text-ink-300 hover:text-scarlet-400"
               title="Sign Out"
               aria-label="Sign Out"
             >

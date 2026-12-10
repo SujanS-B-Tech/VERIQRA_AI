@@ -15,6 +15,7 @@ import { BrandIntelligencePage } from './pages/BrandIntelligencePage';
 import { VisualGovernancePage } from './pages/VisualGovernancePage';
 import { AuthModal } from './components/auth/AuthModal';
 import { UserProfileModal } from './components/auth/UserProfileModal';
+import { PipelineNavigationProvider } from './components/governance/WorkspaceSubmissionBar';
 import { api, ApiError } from './services/api';
 import type { HealthResponse } from './types/api';
 
@@ -92,15 +93,31 @@ function MainApp() {
     };
   }, []);
 
-  const handleSelectView = (viewId: string) => {
-    if (viewId !== 'foundation' && viewId !== 'passport' && !isAuthenticated) {
-      setIsAuthModalOpen(true);
-      return;
-    }
-    if (ALL_VIEWS.has(viewId)) {
-      setActiveView(viewId as ActiveView);
-    }
-  };
+  const handleSelectView = useCallback(
+    (viewId: string) => {
+      if (viewId !== 'foundation' && viewId !== 'passport' && !isAuthenticated) {
+        setIsAuthModalOpen(true);
+        return;
+      }
+      if (ALL_VIEWS.has(viewId)) {
+        setActiveView(viewId as ActiveView);
+      }
+    },
+    [isAuthenticated]
+  );
+
+  useEffect(() => {
+    const handleCustomNavigate = (event: Event) => {
+      const customEvent = event as CustomEvent<string>;
+      if (typeof customEvent.detail === 'string') {
+        handleSelectView(customEvent.detail);
+      }
+    };
+    window.addEventListener('veriqra:navigate', handleCustomNavigate);
+    return () => {
+      window.removeEventListener('veriqra:navigate', handleCustomNavigate);
+    };
+  }, [handleSelectView]);
 
   const effectiveView: ActiveView =
     !isAuthenticated && activeView !== 'foundation' && activeView !== 'passport'
@@ -132,13 +149,13 @@ function MainApp() {
       case 'workspaces':
         return <WorkspacePage />;
       case 'submission':
-        return <ContentSubmissionPage />;
+        return <ContentSubmissionPage onNavigate={handleSelectView} />;
       case 'claimguard':
         return <ClaimGuardPage onNavigate={handleSelectView} />;
       case 'repair':
-        return <SmartRepairPage />;
+        return <SmartRepairPage onNavigate={handleSelectView} />;
       case 'review':
-        return <ReviewApprovalPage />;
+        return <ReviewApprovalPage onNavigate={handleSelectView} />;
       case 'history':
         return <AuditHistoryPage />;
       case 'passport':
@@ -163,7 +180,12 @@ function MainApp() {
         onOpenAuth={() => setIsAuthModalOpen(true)}
         onOpenProfile={() => setIsProfileModalOpen(true)}
       >
-        {renderPage()}
+        <PipelineNavigationProvider
+          currentView={effectiveView}
+          onNavigate={handleSelectView}
+        >
+          {renderPage()}
+        </PipelineNavigationProvider>
       </AppLayout>
 
       <AuthModal

@@ -6,7 +6,7 @@ import { Card, CardHeader, CardTitle, CardContent } from '../components/ui/Card'
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { AlertBanner } from '../components/ui/AlertBanner';
-import { Eye, Palette, Layers, Play } from 'lucide-react';
+import { Eye, Palette, Layers, Play, Image, CheckCircle2, AlertTriangle } from 'lucide-react';
 
 export const VisualGovernancePage: React.FC = () => {
   const [workspaceId, setWorkspaceId] = useState('');
@@ -77,9 +77,9 @@ export const VisualGovernancePage: React.FC = () => {
             <h1 className="text-2xl font-bold text-ivory-50 tracking-tight">
               Visual &amp; Campaign Governance
             </h1>
-            <Badge variant="forest">Module 11 Active</Badge>
+            <Badge variant="verdant">Module 11 Active</Badge>
           </div>
-          <p className="text-xs text-charcoal-300">
+          <p className="text-xs text-ink-300">
             Analyze image creatives against workspace color palettes, resolution, and WCAG contrast, plus monitor cross-channel campaigns.
           </p>
         </div>
@@ -116,30 +116,30 @@ export const VisualGovernancePage: React.FC = () => {
       <Card>
         <CardHeader>
           <CardTitle>
-            <Palette className="w-4 h-4 text-copper-400" />
+            <Palette className="w-4 h-4 text-amber-400" />
             <span>Creative Color, Contrast &amp; Resolution Audits ({visualChecks.length})</span>
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           {visualChecks.length === 0 ? (
-            <div className="py-8 text-center text-xs text-charcoal-400 space-y-2">
-              <Eye className="w-8 h-8 mx-auto text-charcoal-600" />
+            <div className="py-8 text-center text-xs text-ink-400 space-y-2">
+              <Eye className="w-8 h-8 mx-auto text-ink-500" />
               <p>Upload an image in Module 4 and click &ldquo;Analyze Image Creative&rdquo; to inspect palette &amp; contrast compliance.</p>
             </div>
           ) : (
             visualChecks.map((chk) => (
-              <div key={chk.id} className="p-4 rounded-xl bg-charcoal-950/70 border border-charcoal-800 space-y-3 text-xs">
+              <div key={chk.id} className="p-4 rounded-xl bg-ink-950/70 border border-ink-800 space-y-3 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
                     <span className="font-semibold text-ivory-100">{chk.submission_title || chk.submission_id}</span>
                     <Badge
-                      variant={chk.status === 'passed' ? 'success' : chk.status === 'warning' ? 'warning' : 'danger'}
+                      variant={chk.status === 'passed' ? 'verdant' : chk.status === 'warning' ? 'amber' : 'scarlet'}
                       size="sm"
                     >
                       {chk.status} &bull; {chk.visual_score}/100
                     </Badge>
                   </div>
-                  <div className="font-mono text-[11px] text-charcoal-400">
+                  <div className="font-mono text-[11px] text-ink-400">
                     {chk.image_width}&times;{chk.image_height}px ({chk.aspect_ratio}) &bull; Contrast {chk.contrast_ratio}:1 &bull; Palette {chk.color_compliance_score}%
                   </div>
                 </div>
@@ -147,12 +147,12 @@ export const VisualGovernancePage: React.FC = () => {
                 {chk.dominant_colors.length > 0 && (
                   <div className="flex flex-wrap gap-2">
                     {chk.dominant_colors.map((c, idx) => (
-                      <div key={idx} className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-charcoal-900 border border-charcoal-800">
-                        <span className="w-4 h-4 rounded border border-charcoal-700" style={{ backgroundColor: c.hex }} />
+                      <div key={idx} className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-ink-900 border border-ink-800">
+                        <span className="w-4 h-4 rounded border border-ink-700" style={{ backgroundColor: c.hex }} />
                         <span className="font-mono text-[11px] text-ivory-200">{c.hex}</span>
-                        <span className="text-[10px] text-charcoal-400">{Math.round(c.ratio * 100)}%</span>
+                        <span className="text-[10px] text-ink-400">{Math.round(c.ratio * 100)}%</span>
                         {c.is_aligned && (
-                          <Badge variant="forest" size="sm">Brand Match</Badge>
+                          <Badge variant="verdant" size="sm">Brand Match</Badge>
                         )}
                       </div>
                     ))}
@@ -176,14 +176,14 @@ export const VisualGovernancePage: React.FC = () => {
       <Card>
         <CardHeader>
           <CardTitle>
-            <Layers className="w-4 h-4 text-forest-400" />
+            <Layers className="w-4 h-4 text-verdant-400" />
             <span>Cross-Channel Campaign Governance ({campaigns.length})</span>
           </CardTitle>
         </CardHeader>
         <CardContent className="p-0">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-charcoal-950/60 text-charcoal-400 border-b border-charcoal-800 uppercase tracking-wider text-[10px]">
+              <thead className="bg-ink-950/60 text-ink-300 border-b border-ink-800 uppercase tracking-wider text-[10px]">
                 <tr>
                   <th className="px-5 py-3">Campaign</th>
                   <th className="px-5 py-3">Channels</th>
@@ -193,16 +193,16 @@ export const VisualGovernancePage: React.FC = () => {
                   <th className="px-5 py-3">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-charcoal-800 text-ivory-200">
+              <tbody className="divide-y divide-ink-800 text-ivory-200">
                 {campaigns.map((camp) => (
-                  <tr key={camp.campaign_name} className="hover:bg-charcoal-850/40">
+                  <tr key={camp.campaign_name} className="hover:bg-ink-850/40 transition-colors">
                     <td className="px-5 py-3 font-semibold text-ivory-100">{camp.campaign_name}</td>
                     <td className="px-5 py-3 capitalize">{camp.channels.map((c) => c.replace(/_/g, ' ')).join(', ')}</td>
                     <td className="px-5 py-3 text-center font-mono">{camp.submission_count}</td>
-                    <td className="px-5 py-3 text-center font-mono text-copper-300">
+                    <td className="px-5 py-3 text-center font-mono text-amber-300">
                       {camp.avg_compliance_score !== null && camp.avg_compliance_score !== undefined
                         ? `${camp.avg_compliance_score}/100`
-                        : '—'}
+                        : '&mdash;'}
                     </td>
                     <td className="px-5 py-3 text-center font-mono">
                       {camp.approved_count} / {camp.passport_count}
@@ -211,10 +211,10 @@ export const VisualGovernancePage: React.FC = () => {
                       <Badge
                         variant={
                           camp.consistency_status === 'approved'
-                            ? 'success'
+                            ? 'verdant'
                             : camp.consistency_status === 'on_track'
-                              ? 'forest'
-                              : 'warning'
+                              ? 'verdant'
+                              : 'amber'
                         }
                         size="sm"
                       >

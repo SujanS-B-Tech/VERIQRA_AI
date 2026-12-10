@@ -92,7 +92,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       subtitle="Intelligence Behind Brand Integrity"
       maxWidth="md"
       icon={
-        <div className="w-8 h-8 rounded-lg bg-forest-800 border border-forest-600/60 flex items-center justify-center">
+        <div className="w-8 h-8 rounded-lg bg-verdant-800/60 border border-verdant-600/70 flex items-center justify-center">
           <Shield className="w-4 h-4 text-ivory-100" />
         </div>
       }
@@ -107,8 +107,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             onClick={() => { setMode('login'); setErrorMessage(null); }}
             className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-colors ${
               mode === 'login'
-                ? 'bg-forest-900/80 text-forest-200 border border-forest-700/60'
-                : 'text-charcoal-400 hover:text-ivory-100 bg-charcoal-850'
+                ? 'bg-verdant-900/80 text-verdant-200 border border-verdant-700/60'
+                : 'text-ink-300 hover:text-ivory-100 bg-ink-850'
             }`}
           >
             Sign In
@@ -120,8 +120,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             onClick={() => { setMode('register'); setErrorMessage(null); }}
             className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-colors ${
               mode === 'register'
-                ? 'bg-forest-900/80 text-forest-200 border border-forest-700/60'
-                : 'text-charcoal-400 hover:text-ivory-100 bg-charcoal-850'
+                ? 'bg-verdant-900/80 text-verdant-200 border border-verdant-700/60'
+                : 'text-ink-300 hover:text-ivory-100 bg-ink-850'
             }`}
           >
             Register
@@ -129,10 +129,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         </div>
 
         {/* Quick Demo Switcher Section for Role Evaluation */}
-        <div className="p-3.5 rounded-xl bg-charcoal-950/70 border border-charcoal-800 space-y-2">
-          <div className="flex items-center justify-between text-[11px] font-semibold text-charcoal-400">
+        <div className="p-3.5 rounded-xl bg-ink-950/70 border border-ink-800 space-y-2">
+          <div className="flex items-center justify-between text-[11px] font-semibold text-ink-400">
             <span>DEMO GOVERNANCE ACCOUNTS</span>
-            <Badge variant="copper" size="sm">Pre-Seeded</Badge>
+            <Badge variant="amber" size="sm">Pre-Seeded</Badge>
           </div>
           <div className="grid grid-cols-2 gap-1.5">
             {Object.entries(DEMO_CREDENTIALS).map(([roleKey, data]) => (
@@ -141,12 +141,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 type="button"
                 disabled={isLoading}
                 onClick={() => handleDemoSwitch(data.email)}
-                className="flex flex-col items-start p-2 rounded-lg bg-charcoal-850 hover:bg-charcoal-800 border border-charcoal-750 transition-colors text-left group"
+                className="flex flex-col items-start p-2 rounded-lg bg-ink-850 hover:bg-ink-800 border border-ink-750 transition-colors text-left group"
               >
-                <span className="text-xs font-semibold text-ivory-100 group-hover:text-copper-400 transition-colors truncate w-full">
+                <span className="text-xs font-semibold text-ivory-100 group-hover:text-amber-400 transition-colors truncate w-full">
                   {data.name}
                 </span>
-                <span className="text-[10px] text-charcoal-400 uppercase font-mono tracking-tight">
+                <span className="text-[10px] text-ink-400 uppercase font-mono tracking-tight">
                   {data.role.replace('_', ' ')}
                 </span>
               </button>
@@ -156,8 +156,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
         {/* Error Alert */}
         {errorMessage && (
-          <div role="alert" className="p-3 rounded-lg bg-rose-950/50 border border-rose-800/60 flex items-start gap-2.5 text-xs text-rose-300">
-            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+          <div role="alert" className="p-3 rounded-lg bg-scarlet-950/50 border border-scarlet-800/60 flex items-start gap-2.5 text-xs text-scarlet-300">
+            <AlertCircle className="w-4 h-4 text-scarlet-400 shrink-0 mt-0.5" />
             <p>{errorMessage}</p>
           </div>
         )}
@@ -170,7 +170,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 Email Address
               </label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-charcoal-500 absolute left-3 top-2.5" />
+                <Mail className="w-4 h-4 text-ink-500 absolute left-3 top-2.5" />
                 <input
                   id="auth-login-email"
                   type="email"
@@ -178,7 +178,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   value={loginEmail}
                   onChange={(e) => setLoginEmail(e.target.value)}
                   placeholder="user@veriqra.ai"
-                  className="w-full bg-charcoal-950 border border-charcoal-750 rounded-lg pl-9 pr-3 py-2 text-xs text-ivory-100 placeholder-charcoal-500 focus:outline-none focus:border-forest-600 focus:ring-1 focus:ring-forest-600"
+                  className="w-full bg-ink-950 border border-ink-750 rounded-lg pl-9 pr-3 py-2 text-xs text-ivory-100 placeholder-ink-500 focus:outline-none focus:border-verdant-600 focus:ring-1 focus:ring-verdant-600"
                 />
               </div>
             </div>
@@ -188,15 +188,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 Password
               </label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-charcoal-500 absolute left-3 top-2.5" />
+                <Lock className="w-4 h-4 text-ink-500 absolute left-3 top-2.5" />
                 <input
                   id="auth-login-password"
                   type="password"
                   required
                   value={loginPassword}
                   onChange={(e) => setLoginPassword(e.target.value)}
-                  placeholder="••••••••••••"
-                  className="w-full bg-charcoal-950 border border-charcoal-750 rounded-lg pl-9 pr-3 py-2 text-xs text-ivory-100 placeholder-charcoal-500 focus:outline-none focus:border-forest-600 focus:ring-1 focus:ring-forest-600"
+                  placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;"
+                  className="w-full bg-ink-950 border border-ink-750 rounded-lg pl-9 pr-3 py-2 text-xs text-ivory-100 placeholder-ink-500 focus:outline-none focus:border-verdant-600 focus:ring-1 focus:ring-verdant-600"
                 />
               </div>
             </div>
@@ -218,7 +218,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 Full Name
               </label>
               <div className="relative">
-                <User className="w-4 h-4 text-charcoal-500 absolute left-3 top-2.5" />
+                <User className="w-4 h-4 text-ink-500 absolute left-3 top-2.5" />
                 <input
                   id="auth-reg-name"
                   type="text"
@@ -226,7 +226,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   value={regFullName}
                   onChange={(e) => setRegFullName(e.target.value)}
                   placeholder="Jane Doe"
-                  className="w-full bg-charcoal-950 border border-charcoal-750 rounded-lg pl-9 pr-3 py-2 text-xs text-ivory-100 placeholder-charcoal-500 focus:outline-none focus:border-forest-600 focus:ring-1 focus:ring-forest-600"
+                  className="w-full bg-ink-950 border border-ink-750 rounded-lg pl-9 pr-3 py-2 text-xs text-ivory-100 placeholder-ink-500 focus:outline-none focus:border-verdant-600 focus:ring-1 focus:ring-verdant-600"
                 />
               </div>
             </div>
@@ -236,7 +236,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 Work Email
               </label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-charcoal-500 absolute left-3 top-2.5" />
+                <Mail className="w-4 h-4 text-ink-500 absolute left-3 top-2.5" />
                 <input
                   id="auth-reg-email"
                   type="email"
@@ -244,7 +244,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   value={regEmail}
                   onChange={(e) => setRegEmail(e.target.value)}
                   placeholder="jane@company.com"
-                  className="w-full bg-charcoal-950 border border-charcoal-750 rounded-lg pl-9 pr-3 py-2 text-xs text-ivory-100 placeholder-charcoal-500 focus:outline-none focus:border-forest-600 focus:ring-1 focus:ring-forest-600"
+                  className="w-full bg-ink-950 border border-ink-750 rounded-lg pl-9 pr-3 py-2 text-xs text-ivory-100 placeholder-ink-500 focus:outline-none focus:border-verdant-600 focus:ring-1 focus:ring-verdant-600"
                 />
               </div>
             </div>
@@ -254,7 +254,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 Password (min 8 chars)
               </label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-charcoal-500 absolute left-3 top-2.5" />
+                <Lock className="w-4 h-4 text-ink-500 absolute left-3 top-2.5" />
                 <input
                   id="auth-reg-password"
                   type="password"
@@ -262,8 +262,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   minLength={8}
                   value={regPassword}
                   onChange={(e) => setRegPassword(e.target.value)}
-                  placeholder="••••••••••••"
-                  className="w-full bg-charcoal-950 border border-charcoal-750 rounded-lg pl-9 pr-3 py-2 text-xs text-ivory-100 placeholder-charcoal-500 focus:outline-none focus:border-forest-600 focus:ring-1 focus:ring-forest-600"
+                  placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;"
+                  className="w-full bg-ink-950 border border-ink-750 rounded-lg pl-9 pr-3 py-2 text-xs text-ivory-100 placeholder-ink-500 focus:outline-none focus:border-verdant-600 focus:ring-1 focus:ring-verdant-600"
                 />
               </div>
             </div>
@@ -276,12 +276,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 id="auth-reg-role"
                 value={regRole}
                 onChange={(e) => setRegRole(e.target.value as UserRole)}
-                className="w-full bg-charcoal-950 border border-charcoal-750 rounded-lg px-3 py-2 text-xs text-ivory-100 focus:outline-none focus:border-forest-600 focus:ring-1 focus:ring-forest-600"
+                className="w-full bg-ink-950 border border-ink-750 rounded-lg px-3 py-2 text-xs text-ivory-100 focus:outline-none focus:border-verdant-600 focus:ring-1 focus:ring-verdant-600"
               >
-                <option value="content_creator">Content Creator (Submit &amp; verify content)</option>
-                <option value="reviewer">Reviewer (Audit &amp; approve submissions)</option>
+                <option value="content_creator" className="bg-ink-900">Content Creator (Submit &amp; verify content)</option>
+                <option value="reviewer" className="bg-ink-900">Reviewer (Audit &amp; approve submissions)</option>
               </select>
-              <p className="text-[10px] text-charcoal-400">
+              <p className="text-[10px] text-ink-400">
                 *Admin and Brand Manager roles are assigned exclusively by organization administrators.
               </p>
             </div>

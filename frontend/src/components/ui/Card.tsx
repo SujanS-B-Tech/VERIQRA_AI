@@ -3,7 +3,7 @@ import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
 interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
-  variant?: 'default' | 'elevated' | 'forest-accent' | 'copper-accent';
+  variant?: 'default' | 'elevated' | 'forest-accent' | 'copper-accent' | 'verdant-accent' | 'amber-accent' | 'cerulean-accent';
 }
 
 export const Card: React.FC<CardProps> = ({
@@ -15,10 +15,13 @@ export const Card: React.FC<CardProps> = ({
   const baseStyles = 'rounded-xl border transition-colors';
 
   const variantStyles = {
-    default: 'bg-charcoal-900 border-charcoal-800 text-ivory-100',
-    elevated: 'bg-charcoal-850 border-charcoal-700/80 shadow-md text-ivory-100',
-    'forest-accent': 'bg-charcoal-900 border-forest-800/80 text-ivory-100',
-    'copper-accent': 'bg-charcoal-900 border-copper-700/60 text-ivory-100',
+    default: 'bg-ink-900 border-ink-800 text-ivory-100',
+    elevated: 'bg-ink-900/80 backdrop-blur-md border-ink-700/70 shadow-md text-ivory-100',
+    'forest-accent': 'bg-ink-900 border-verdant-800/60 text-ivory-100',
+    'copper-accent': 'bg-ink-900 border-amber-700/50 text-ivory-100',
+    'verdant-accent': 'bg-verdant-950/30 border-verdant-800/60 text-verdant-100',
+    'amber-accent': 'bg-amber-950/30 border-amber-800/60 text-amber-100',
+    'cerulean-accent': 'bg-cerulean-950/30 border-cerulean-800/60 text-cerulean-100',
   };
 
   return (
@@ -34,7 +37,7 @@ export const CardHeader: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
   ...props
 }) => {
   return (
-    <div className={twMerge('px-6 py-4 border-b border-charcoal-800 flex items-center justify-between', className)} {...props}>
+    <div className={twMerge('px-6 py-4 border-b border-ink-800 flex items-center justify-between gap-4', className)} {...props}>
       {children}
     </div>
   );
@@ -58,7 +61,7 @@ export const CardDescription: React.FC<React.HTMLAttributes<HTMLParagraphElement
   ...props
 }) => {
   return (
-    <p className={twMerge('text-xs text-charcoal-300 mt-0.5', className)} {...props}>
+    <p className={twMerge('text-xs text-ink-300 mt-0.5', className)} {...props}>
       {children}
     </p>
   );
@@ -82,9 +85,8 @@ export const CardFooter: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
   ...props
 }) => {
   return (
-    <div className={twMerge('px-6 py-3.5 border-t border-charcoal-800 bg-charcoal-950/40 rounded-b-xl flex items-center justify-between text-xs text-charcoal-400', className)} {...props}>
+    <div className={twMerge('px-6 py-3.5 border-t border-ink-800 bg-ink-950/40 rounded-b-xl flex items-center justify-between text-xs text-ink-300', className)} {...props}>
       {children}
     </div>
   );
 };
-

@@ -11,7 +11,7 @@ import { Card, CardHeader, CardTitle, CardContent } from '../components/ui/Card'
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { AlertBanner } from '../components/ui/AlertBanner';
-import { Stamp, ShieldCheck, CheckCircle2, AlertTriangle, Copy, Download } from 'lucide-react';
+import { Stamp, ShieldCheck, CheckCircle2, AlertTriangle, Copy, Download, ShieldX, ShieldAlert } from 'lucide-react';
 
 export const ApprovalPassportPage: React.FC = () => {
   const { user, isAuthenticated } = useAuth();
@@ -126,9 +126,9 @@ export const ApprovalPassportPage: React.FC = () => {
         <div>
           <div className="flex items-center gap-2.5 mb-1">
             <h1 className="text-2xl font-bold text-ivory-50 tracking-tight">SHA-256 Approval Passports</h1>
-            <Badge variant="forest">Module 9 Active</Badge>
+            <Badge variant="verdant">Module 9 Active</Badge>
           </div>
-          <p className="text-xs text-charcoal-300">
+          <p className="text-xs text-ink-300">
             Cryptographic tamper-evident certificates binding human sign-off, evidence snapshot, and canonical content SHA-256 digest.
           </p>
         </div>
@@ -168,7 +168,7 @@ export const ApprovalPassportPage: React.FC = () => {
       <Card>
         <CardHeader>
           <CardTitle className="text-sm">
-            <ShieldCheck className="w-4 h-4 text-forest-400" />
+            <ShieldCheck className="w-4 h-4 text-verdant-400" />
             <span>Public-Safe Passport &amp; Content Integrity Verifier</span>
           </CardTitle>
         </CardHeader>
@@ -185,14 +185,14 @@ export const ApprovalPassportPage: React.FC = () => {
                 value={lookupIdentifier}
                 onChange={(e) => setLookupIdentifier(e.target.value)}
                 placeholder="e.g. VQ-20261206-XXXXXXXX or 64-char passport_hash"
-                className="flex-1 bg-charcoal-950 border border-charcoal-750 rounded-lg px-3 py-2 font-mono text-ivory-100 focus:outline-none focus:border-forest-600"
+                className="flex-1 bg-ink-950 border border-ink-750 rounded-lg px-3 py-2 font-mono text-ivory-100 focus:outline-none focus:border-verdant-600"
               />
               <Button type="submit" variant="primary" size="sm" leftIcon={<ShieldCheck className="w-3.5 h-3.5" />}>
                 Verify Authenticity
               </Button>
             </div>
             <div>
-              <label htmlFor="passport-content-compare" className="block text-[11px] text-charcoal-400 mb-1">
+              <label htmlFor="passport-content-compare" className="block text-[11px] text-ink-400 mb-1">
                 Optional: Paste content text to check if its SHA-256 fingerprint matches the approved passport (tamper detection)
               </label>
               <textarea
@@ -201,7 +201,7 @@ export const ApprovalPassportPage: React.FC = () => {
                 value={lookupContentText}
                 onChange={(e) => setLookupContentText(e.target.value)}
                 placeholder="Paste candidate text to verify whether it matches the approved content SHA-256..."
-                className="w-full bg-charcoal-950 border border-charcoal-750 rounded-lg p-2.5 font-mono text-ivory-100 focus:outline-none focus:border-forest-600"
+                className="w-full bg-ink-950 border border-ink-750 rounded-lg p-2.5 font-mono text-ivory-100 focus:outline-none focus:border-verdant-600"
               />
             </div>
           </form>
@@ -213,7 +213,7 @@ export const ApprovalPassportPage: React.FC = () => {
           className={`p-4 rounded-xl border text-xs space-y-2 ${
             isPassportAllValid
               ? 'bg-emerald-950/40 border-emerald-800 text-emerald-200'
-              : 'bg-rose-950/40 border-rose-800 text-rose-200'
+              : 'bg-scarlet-950/40 border-scarlet-800 text-scarlet-200'
           }`}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -221,7 +221,7 @@ export const ApprovalPassportPage: React.FC = () => {
               {isPassportAllValid ? (
                 <CheckCircle2 className="w-4 h-4 text-emerald-400" />
               ) : (
-                <AlertTriangle className="w-4 h-4 text-rose-400" />
+                <ShieldAlert className="w-4 h-4 text-scarlet-400" />
               )}
               <span>
                 Passport {verificationResult.passport_number}: Status = {verificationResult.status_label.toUpperCase()}
@@ -236,7 +236,7 @@ export const ApprovalPassportPage: React.FC = () => {
             </span>
           </div>
           {'content_sha256' in verificationResult && (
-            <p className="font-mono text-[11px] text-charcoal-300">
+            <p className="font-mono text-[11px] text-ink-300">
               Approved Content SHA-256: {verificationResult.content_sha256}
             </p>
           )}
@@ -245,16 +245,16 @@ export const ApprovalPassportPage: React.FC = () => {
 
       {!isAuthenticated ? (
         <Card>
-          <CardContent className="py-8 text-center text-xs text-charcoal-400">
+          <CardContent className="py-8 text-center text-xs text-ink-400">
             Public verification checks passport authenticity and content SHA-256 integrity without exposing private workspace documents. Sign in to issue or manage workspace passports.
           </CardContent>
         </Card>
       ) : passports.length === 0 ? (
         <Card>
           <CardContent className="py-12 text-center space-y-3">
-            <Stamp className="w-10 h-10 text-forest-400 mx-auto" />
+            <Stamp className="w-10 h-10 text-verdant-400 mx-auto" />
             <h3 className="text-base font-semibold text-ivory-100">No Passports Issued Yet</h3>
-            <p className="text-xs text-charcoal-400 max-w-md mx-auto">
+            <p className="text-xs text-ink-400 max-w-md mx-auto">
               Approve a submission in Module 7 (Human Review &amp; Approval) to automatically mint a cryptographic SHA-256 Approval Passport.
             </p>
           </CardContent>
@@ -262,44 +262,44 @@ export const ApprovalPassportPage: React.FC = () => {
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {passports.map((p) => (
-            <Card key={p.id} variant="forest-accent">
+            <Card key={p.id} variant="verdant-accent">
               <CardHeader>
                 <div>
                   <div className="flex items-center gap-2">
-                    <Badge variant={p.is_revoked ? 'danger' : 'success'} size="sm">
+                    <Badge variant={p.is_revoked ? 'scarlet' : 'verdant'} size="sm">
                       {p.is_revoked ? 'REVOKED' : 'CERTIFIED'}
                     </Badge>
-                    <span className="font-mono text-xs text-copper-300 font-semibold">{p.passport_number}</span>
+                    <span className="font-mono text-xs text-amber-300 font-semibold">{p.passport_number}</span>
                   </div>
                   <CardTitle className="mt-1 text-base">{p.title}</CardTitle>
                 </div>
-                <div className="text-right text-[11px] font-mono text-charcoal-400">
+                <div className="text-right text-[11px] font-mono text-ink-400">
                   <div>v{p.version_number}</div>
                   <div className="text-emerald-400">{p.compliance_score}/100</div>
                 </div>
               </CardHeader>
               <CardContent className="space-y-3 text-xs">
-                <div className="p-3 rounded-lg bg-charcoal-950 border border-charcoal-800 space-y-1.5 font-mono text-[11px]">
+                <div className="p-3 rounded-lg bg-ink-950 border border-ink-800 space-y-1.5 font-mono text-[11px]">
                   <div className="flex justify-between gap-2">
-                    <span className="text-charcoal-400">Content SHA-256:</span>
+                    <span className="text-ink-400">Content SHA-256:</span>
                     <span className="text-ivory-200 truncate max-w-[240px]">{p.content_sha256}</span>
                   </div>
                   <div className="flex justify-between gap-2">
-                    <span className="text-charcoal-400">Passport Digest:</span>
-                    <span className="text-copper-300 truncate max-w-[240px]">{p.passport_hash}</span>
+                    <span className="text-ink-400">Passport Digest:</span>
+                    <span className="text-amber-300 truncate max-w-[240px]">{p.passport_hash}</span>
                   </div>
                   <div className="flex justify-between gap-2">
-                    <span className="text-charcoal-400">HMAC Signature:</span>
-                    <span className="text-forest-300 truncate max-w-[240px]">{p.signature_hmac}</span>
+                    <span className="text-ink-400">HMAC Signature:</span>
+                    <span className="text-verdant-300 truncate max-w-[240px]">{p.signature_hmac}</span>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-charcoal-300">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-300">
                   <span>Signed by: <strong className="text-ivory-100">{p.issued_by_name}</strong></span>
                   <span>Issued: {new Date(p.issued_at).toLocaleDateString()}</span>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-charcoal-800">
+                <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-ink-800">
                   <Button
                     variant="outline"
                     size="sm"

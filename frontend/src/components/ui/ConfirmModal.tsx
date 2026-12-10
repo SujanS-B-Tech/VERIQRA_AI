@@ -10,6 +10,7 @@ interface ConfirmModalProps {
   title: string;
   message: string;
   confirmLabel?: string;
+  confirmVariant?: 'danger' | 'copper' | 'primary';
   isLoading?: boolean;
 }
 
@@ -19,7 +20,8 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   onConfirm,
   title,
   message,
-  confirmLabel = 'Confirm Delete',
+  confirmLabel = 'Confirm',
+  confirmVariant = 'danger',
   isLoading = false,
 }) => {
   return (
@@ -29,8 +31,8 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
       title={title}
       maxWidth="sm"
       icon={
-        <div className="w-8 h-8 rounded-lg bg-rose-950/70 border border-rose-800/70 flex items-center justify-center">
-          <AlertTriangle className="w-4 h-4 text-rose-400" />
+        <div className="w-8 h-8 rounded-lg bg-ink-800 border border-ink-700 flex items-center justify-center">
+          <AlertTriangle className="w-4 h-4 text-amber-400" />
         </div>
       }
       footer={
@@ -38,13 +40,13 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
           <Button type="button" variant="outline" size="sm" onClick={onClose} disabled={isLoading}>
             Cancel
           </Button>
-          <Button type="button" variant="danger" size="sm" onClick={onConfirm} isLoading={isLoading}>
+          <Button type="button" variant={confirmVariant} size="sm" onClick={onConfirm} isLoading={isLoading}>
             {confirmLabel}
           </Button>
         </>
       }
     >
-      <p className="text-xs text-ivory-200 leading-relaxed">{message}</p>
+      <p className="text-xs text-ink-300 leading-relaxed">{message}</p>
     </Modal>
   );
 };

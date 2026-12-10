@@ -3,6 +3,38 @@ import { useAuth } from '../context/useAuth';
 import { Button } from '../components/ui/Button';
 import { ConfirmModal } from '../components/ui/ConfirmModal';
 import { AlertBanner } from '../components/ui/AlertBanner';
+
+function resolvePreferredWorkspace(data: Workspace[]): Workspace | undefined {
+  if (data.length === 0) return undefined;
+  try {
+    const urlWs = new URLSearchParams(window.location.search).get('workspace');
+    const storedWs = window.sessionStorage.getItem('veriqra_workspace_id');
+    const targetId = urlWs || storedWs;
+    if (targetId) {
+      const match = data.find((w) => w.id === targetId);
+      if (match) return match;
+    }
+  } catch {
+    // Ignore storage/URL errors
+  }
+  return (
+    data.find((w) => w.slug === 'acuhealth-biopharma' || w.name.toLowerCase().includes('acuhealth')) ??
+    data[0]
+  );
+}
+
+function saveWorkspaceSelection(wsId: string): void {
+  try {
+    window.sessionStorage.setItem('veriqra_workspace_id', wsId);
+    window.sessionStorage.removeItem('veriqra_submission_id');
+    const url = new URL(window.location.href);
+    url.searchParams.set('workspace', wsId);
+    url.searchParams.delete('submission');
+    window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+  } catch {
+    // Ignore storage/history errors
+  }
+}
 import { WorkspaceGuidelinesTab } from '../components/workspace/WorkspaceGuidelinesTab';
 import { WorkspaceFactsTab } from '../components/workspace/WorkspaceFactsTab';
 import { WorkspaceTermsTab } from '../components/workspace/WorkspaceTermsTab';
@@ -112,7 +144,12 @@ export const WorkspacePage: React.FC = () => {
         if (!active) return;
         setWorkspaces(data);
         if (data.length > 0) {
-          setSelectedWorkspace((prev) => prev ?? data[0]);
+          setSelectedWorkspace((prev) => {
+            if (prev && data.some((w) => w.id === prev.id)) return prev;
+            const matched = resolvePreferredWorkspace(data);
+            if (matched) saveWorkspaceSelection(matched.id);
+            return matched ?? null;
+          });
         }
         setError(null);
       })
@@ -197,14 +234,14 @@ export const WorkspacePage: React.FC = () => {
   if (isLoading && workspaces.length === 0) {
     return (
       <div className="py-24 text-center space-y-3">
-        <div className="w-8 h-8 mx-auto border-2 border-forest-600 border-t-transparent rounded-full animate-spin" />
-        <p className="text-xs text-charcoal-400">Loading brand workspaces and guidelines...</p>
+        <div className="w-8 h-8 mx-auto border-2 border-verdant-600 border-t-transparent rounded-full animate-spin" />
+        <p className="text-xs text-ink-400">Loading brand workspaces and guidelines...</p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-8 animate-fade-in">
+    <div className="space-y-6 animate-fade-in">
       {error && <AlertBanner variant="error" message={error} onDismiss={() => setError(null)} />}
       {feedback && (
         <AlertBanner
@@ -215,14 +252,14 @@ export const WorkspacePage: React.FC = () => {
       )}
 
       {/* Top Workspace Selector & Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl bg-charcoal-900 border border-charcoal-800 shadow-md">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl bg-ink-900/80 backdrop-blur-md border border-ink-700/70 shadow-md">
         <div className="flex items-center gap-3.5 flex-1 min-w-0">
-          <div className="w-11 h-11 rounded-xl bg-forest-800 border border-forest-600/70 flex items-center justify-center font-bold text-ivory-50 text-base shadow-sm shrink-0">
+          <div className="w-11 h-11 rounded-xl bg-verdant-800/60 border border-verdant-600/70 flex items-center justify-center font-bold text-ivory-50 text-base shadow-sm shrink-0">
             <Building2 className="w-5 h-5 text-ivory-50" />
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <label htmlFor="workspace-selector" className="text-[11px] uppercase font-bold text-charcoal-400">
+              <label htmlFor="workspace-selector" className="text-[11px] uppercase font-bold text-ink-300">
                 Current Workspace:
               </label>
               <select
@@ -230,20 +267,23 @@ export const WorkspacePage: React.FC = () => {
                 value={selectedWorkspace?.id || ''}
                 onChange={(e) => {
                   const ws = workspaces.find((w) => w.id === e.target.value);
-                  if (ws) setSelectedWorkspace(ws);
+                  if (ws) {
+                    saveWorkspaceSelection(ws.id);
+                    setSelectedWorkspace(ws);
+                  }
                 }}
-                className="bg-charcoal-950 border border-charcoal-750 font-semibold text-ivory-100 text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:border-forest-600"
+                className="bg-ink-950 border border-ink-700/80 font-semibold text-ivory-100 text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:border-verdant-600"
               >
                 {workspaces.length === 0 && <option value="">No assigned workspaces</option>}
                 {workspaces.map((w) => (
-                  <option key={w.id} value={w.id}>
+                  <option key={w.id} value={w.id} className="bg-ink-900">
                     {w.name} ({w.industry})
                   </option>
                 ))}
               </select>
             </div>
             {selectedWorkspace?.description && (
-              <p className="text-xs text-charcoal-300 truncate mt-1 max-w-xl">
+              <p className="text-xs text-ink-300 truncate mt-1 max-w-xl">
                 {selectedWorkspace.description}
               </p>
             )}
@@ -256,11 +296,11 @@ export const WorkspacePage: React.FC = () => {
               href={selectedWorkspace.website}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-xs text-copper-400 hover:text-copper-300 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-charcoal-950 border border-charcoal-800"
+              className="text-xs text-amber-400 hover:text-amber-300 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-ink-950 border border-ink-800"
             >
               <Globe className="w-3.5 h-3.5" />
               <span>Website</span>
-              <ExternalLink className="w-3 h-3 text-charcoal-500" />
+              <ExternalLink className="w-3 h-3 text-ink-500" />
             </a>
           )}
 
@@ -283,61 +323,61 @@ export const WorkspacePage: React.FC = () => {
       {/* Workspace Metric Pills */}
       {selectedWorkspace && (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
-          <div className="p-3.5 rounded-xl bg-charcoal-900 border border-charcoal-800 flex items-center justify-between">
+          <div className="p-3.5 rounded-xl bg-ink-900 border border-ink-800 flex items-center justify-between">
             <div>
-              <p className="text-[10px] uppercase font-bold text-charcoal-400">Brand Rules</p>
+              <p className="text-[10px] uppercase font-bold text-ink-300">Brand Rules</p>
               <p className="text-lg font-bold text-ivory-100 mt-0.5">
                 {guidelines.reduce((acc, g) => acc + g.rules.length, 0)}
               </p>
             </div>
-            <BookOpen className="w-5 h-5 text-forest-400" />
+            <BookOpen className="w-5 h-5 text-verdant-400" />
           </div>
 
-          <div className="p-3.5 rounded-xl bg-charcoal-900 border border-charcoal-800 flex items-center justify-between">
+          <div className="p-3.5 rounded-xl bg-ink-900 border border-ink-800 flex items-center justify-between">
             <div>
-              <p className="text-[10px] uppercase font-bold text-charcoal-400">Verified Facts</p>
+              <p className="text-[10px] uppercase font-bold text-ink-300">Verified Facts</p>
               <p className="text-lg font-bold text-emerald-400 mt-0.5">
-                {facts.filter((f) => f.is_valid).length}
+                {facts.filter((f) => f.is_valid && !f.is_expired).length}
               </p>
             </div>
             <FileCheck2 className="w-5 h-5 text-emerald-400" />
           </div>
 
-          <div className="p-3.5 rounded-xl bg-charcoal-900 border border-charcoal-800 flex items-center justify-between">
+          <div className="p-3.5 rounded-xl bg-ink-900 border border-ink-800 flex items-center justify-between">
             <div>
-              <p className="text-[10px] uppercase font-bold text-charcoal-400">Terminology Rules</p>
+              <p className="text-[10px] uppercase font-bold text-ink-300">Terminology Rules</p>
               <p className="text-lg font-bold text-ivory-100 mt-0.5">{terms.length}</p>
             </div>
-            <AlertOctagon className="w-5 h-5 text-copper-400" />
+            <AlertOctagon className="w-5 h-5 text-amber-400" />
           </div>
 
-          <div className="p-3.5 rounded-xl bg-charcoal-900 border border-charcoal-800 flex items-center justify-between">
+          <div className="p-3.5 rounded-xl bg-ink-900 border border-ink-800 flex items-center justify-between">
             <div>
-              <p className="text-[10px] uppercase font-bold text-charcoal-400">Disclaimers</p>
+              <p className="text-[10px] uppercase font-bold text-ink-300">Disclaimers</p>
               <p className="text-lg font-bold text-ivory-100 mt-0.5">{disclaimers.length}</p>
             </div>
-            <FileText className="w-5 h-5 text-charcoal-300" />
+            <FileText className="w-5 h-5 text-ink-300" />
           </div>
 
-          <div className="p-3.5 rounded-xl bg-charcoal-900 border border-charcoal-800 flex items-center justify-between">
+          <div className="p-3.5 rounded-xl bg-ink-900 border border-ink-800 flex items-center justify-between">
             <div>
-              <p className="text-[10px] uppercase font-bold text-charcoal-400">Brand Assets</p>
+              <p className="text-[10px] uppercase font-bold text-ink-300">Brand Assets</p>
               <p className="text-lg font-bold text-ivory-100 mt-0.5">{assets.length}</p>
             </div>
-            <ImageIcon className="w-5 h-5 text-forest-300" />
+            <ImageIcon className="w-5 h-5 text-verdant-300" />
           </div>
         </div>
       )}
 
       {/* Main Tabbed Management Navigation */}
-      <div className="border-b border-charcoal-800 flex gap-2 overflow-x-auto pb-1 text-xs select-none" role="tablist" aria-label="Workspace sections">
+      <div className="border-b border-ink-800 flex flex-wrap gap-1.5 pb-2 text-xs select-none" role="tablist" aria-label="Workspace sections">
         {(
           [
-            { id: 'guidelines', label: 'Brand Guidelines & Tone', icon: BookOpen, count: guidelines.reduce((a, b) => a + b.rules.length, 0) },
-            { id: 'facts', label: 'Approved Facts Vault', icon: FileCheck2, count: facts.length },
+            { id: 'guidelines', label: 'Guidelines & Tone', icon: BookOpen, count: guidelines.reduce((a, b) => a + b.rules.length, 0) },
+            { id: 'facts', label: 'Approved Facts', icon: FileCheck2, count: facts.length },
             { id: 'terms', label: 'Terminology & Lexicon', icon: AlertOctagon, count: terms.length },
             { id: 'disclaimers', label: 'Disclaimers & Legal', icon: FileText, count: disclaimers.length },
-            { id: 'assets', label: 'Brand Asset Library', icon: Palette, count: assets.length },
+            { id: 'assets', label: 'Brand Assets', icon: Palette, count: assets.length },
             { id: 'team', label: 'Team Access', icon: Users, count: members.length },
           ] as const
         ).map((tab) => {
@@ -350,15 +390,15 @@ export const WorkspacePage: React.FC = () => {
               role="tab"
               aria-selected={isActive}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-lg font-semibold transition-all shrink-0 ${
+              className={`flex items-center gap-1.5 px-3 py-2 rounded-lg font-semibold transition-all shrink-0 ${
                 isActive
-                  ? 'bg-forest-900/80 text-forest-200 border border-forest-700/60 shadow-sm'
-                  : 'text-charcoal-400 hover:text-ivory-100 hover:bg-charcoal-850'
+                  ? 'bg-verdant-900/80 text-verdant-200 border border-verdant-700/60 shadow-sm'
+                  : 'text-ink-300 hover:text-ivory-100 hover:bg-ink-850 border border-transparent'
               }`}
             >
-              <Icon className="w-4 h-4" />
+              <Icon className="w-3.5 h-3.5" />
               <span>{tab.label}</span>
-              <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-charcoal-800 text-charcoal-300">
+              <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-ink-800 text-ink-300">
                 {tab.count}
               </span>
             </button>

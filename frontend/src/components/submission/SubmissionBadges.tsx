@@ -15,19 +15,19 @@ export const SubmissionFormatBadge: React.FC<{ type: SubmissionType }> = ({ type
   switch (type) {
     case 'pdf':
       return (
-        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-rose-950/40 text-rose-300 border border-rose-800/40">
+        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-scarlet-950/40 text-scarlet-300 border border-scarlet-800/40">
           <FileText className="w-3 h-3" /> PDF
         </span>
       );
     case 'docx':
       return (
-        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-950/40 text-blue-300 border border-blue-800/40">
+        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-cerulean-950/40 text-cerulean-300 border border-cerulean-800/40">
           <FileSpreadsheet className="w-3 h-3" /> DOCX
         </span>
       );
     case 'txt':
       return (
-        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-charcoal-700 text-charcoal-200 border border-charcoal-600">
+        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-ink-700 text-ink-200 border border-ink-600">
           <File className="w-3 h-3" /> TXT
         </span>
       );
@@ -40,7 +40,7 @@ export const SubmissionFormatBadge: React.FC<{ type: SubmissionType }> = ({ type
     case 'direct_text':
     default:
       return (
-        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-copper-950/40 text-copper-300 border border-copper-800/40">
+        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-verdant-950/40 text-verdant-300 border border-verdant-800/40">
           <FileText className="w-3 h-3" /> Text
         </span>
       );
@@ -67,13 +67,13 @@ export const SubmissionStatusBadge: React.FC<{ status: SubmissionStatus; hasErro
   }
   if (status === 'failed' || hasError) {
     return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-rose-950/60 text-rose-300 border border-rose-800/50">
-        <AlertTriangle className="w-3 h-3 text-rose-400" /> Extraction Failed
+      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-scarlet-950/60 text-scarlet-300 border border-scarlet-800/50">
+        <AlertTriangle className="w-3 h-3 text-scarlet-400" /> Extraction Failed
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-charcoal-800 text-charcoal-300 border border-charcoal-700">
+    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-ink-800 text-ink-300 border border-ink-700">
       <Clock className="w-3 h-3" /> Ingestion Queued
     </span>
   );
