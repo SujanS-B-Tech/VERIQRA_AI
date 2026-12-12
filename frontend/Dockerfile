@@ -15,6 +15,9 @@ RUN npm run build
 # Final stage: nginx server
 FROM nginx:1.27-alpine
 
+# Copy our custom nginx config
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+
 # Copy built assets
 COPY --from=builder /app/dist /usr/share/nginx/html
 
