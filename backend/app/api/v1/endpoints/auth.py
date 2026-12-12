@@ -13,6 +13,8 @@ from app.schemas.user import (
     UserLoginRequest,
     UserResponse,
     TokenResponse,
+    BootstrapStatusResponse,
+    BootstrapAdminRequest,
     UserCreateAdminRequest,
     UserRoleUpdateRequest,
     UserStatusUpdateRequest,
@@ -21,6 +23,48 @@ from app.schemas.user import (
 from app.services import user_service
 
 router = APIRouter()
+
+
+def _issue_token_response(user: User) -> TokenResponse:
+    """Create a JWT access token and build a TokenResponse for the given user."""
+    access_token = create_access_token(
+        data={"sub": user.id, "email": user.email, "role": user.role.value}
+    )
+    return TokenResponse(
+        access_token=access_token,
+        token_type="bearer",
+        user=UserResponse.model_validate(user),
+    )
+
+
+@router.get(
+    "/bootstrap-status",
+    response_model=BootstrapStatusResponse,
+    summary="Check whether initial administrator setup is required",
+)
+def get_bootstrap_status(db: Session = Depends(get_db)) -> BootstrapStatusResponse:
+    """Returns whether the platform still needs its first administrator account."""
+    return BootstrapStatusResponse(needs_admin_setup=not user_service.has_any_admin(db))
+
+
+@router.post(
+    "/bootstrap-admin",
+    response_model=TokenResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Create the initial administrator account",
+)
+def bootstrap_admin(
+    admin_in: BootstrapAdminRequest,
+    db: Session = Depends(get_db),
+) -> TokenResponse:
+    """Creates the first ADMIN account when zero admins exist; rejects with 403 otherwise."""
+    new_admin = user_service.bootstrap_initial_admin(
+        db,
+        email=admin_in.email,
+        password=admin_in.password,
+        full_name=admin_in.full_name,
+    )
+    return _issue_token_response(new_admin)
 
 
 @router.post(
@@ -38,12 +82,7 @@ def register(
     Returns access token and user profile for immediate login.
     """
     new_user = user_service.create_user(db, user_in, is_admin_creation=False)
-    access_token = create_access_token(data={"sub": new_user.id, "email": new_user.email, "role": new_user.role.value})
-    return TokenResponse(
-        access_token=access_token,
-        token_type="bearer",
-        user=UserResponse.model_validate(new_user),
-    )
+    return _issue_token_response(new_user)
 
 
 @router.post(
@@ -73,12 +112,7 @@ def login(
         login_rate_limiter.record_failure(rate_key, settings.LOGIN_RATE_LIMIT_WINDOW_SECONDS)
         raise
     login_rate_limiter.clear(rate_key)
-    access_token = create_access_token(data={"sub": user.id, "email": user.email, "role": user.role.value})
-    return TokenResponse(
-        access_token=access_token,
-        token_type="bearer",
-        user=UserResponse.model_validate(user),
-    )
+    return _issue_token_response(user)
 
 
 @router.post(

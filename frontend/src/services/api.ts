@@ -6,6 +6,8 @@ import type {
   UserRole,
   LoginCredentials,
   RegisterData,
+  BootstrapStatusResponse,
+  BootstrapAdminData,
   TokenResponse,
   Workspace,
   WorkspaceMember,
@@ -140,6 +142,19 @@ export const api = {
   },
 
   // Authentication Endpoints
+  bootstrapStatus(): Promise<BootstrapStatusResponse> {
+    return request<BootstrapStatusResponse>('/api/v1/auth/bootstrap-status');
+  },
+
+  async bootstrapAdmin(data: BootstrapAdminData): Promise<TokenResponse> {
+    const res = await request<TokenResponse>('/api/v1/auth/bootstrap-admin', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+    setStoredToken(res.access_token);
+    return res;
+  },
+
   async register(data: RegisterData): Promise<TokenResponse> {
     const res = await request<TokenResponse>('/api/v1/auth/register', {
       method: 'POST',

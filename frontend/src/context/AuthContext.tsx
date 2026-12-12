@@ -1,6 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { api, getStoredToken } from '../services/api';
-import type { User, LoginCredentials, RegisterData, AuthContextType } from '../types/api';
+import type {
+  User,
+  LoginCredentials,
+  RegisterData,
+  BootstrapAdminData,
+  AuthContextType,
+} from '../types/api';
 import { AuthContext } from './useAuth';
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -86,8 +92,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setToken(null);
   };
 
-  const quickLogin = async (email: string) => {
-    return login({ email, password: 'Password123!' });
+  const bootstrapStatus = useCallback(async () => {
+    return api.bootstrapStatus();
+  }, []);
+
+  const bootstrapAdmin = async (data: BootstrapAdminData) => {
+    setIsLoading(true);
+    try {
+      const res = await api.bootstrapAdmin(data);
+      setUser(res.user);
+      setToken(res.access_token);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const value: AuthContextType = {
@@ -98,7 +115,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     login,
     register,
     logout,
-    quickLogin,
+    bootstrapStatus,
+    bootstrapAdmin,
     refreshUser,
   };
 

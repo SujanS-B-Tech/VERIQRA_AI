@@ -142,6 +142,8 @@ function MainApp() {
             error={error}
             onRefresh={fetchHealth}
             onNavigateToUsers={() => handleSelectView('users')}
+            onNavigate={handleSelectView}
+            onOpenAuth={() => setIsAuthModalOpen(true)}
           />
         );
       case 'users':

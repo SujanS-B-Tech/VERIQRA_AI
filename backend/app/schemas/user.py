@@ -4,6 +4,13 @@ from pydantic import BaseModel, EmailStr, Field, field_validator
 from app.models.user import UserRole
 
 
+def _clean_full_name(v: str) -> str:
+    clean = v.strip()
+    if len(clean) < 2:
+        raise ValueError("Full name must contain at least 2 non-whitespace characters.")
+    return clean
+
+
 class UserRegisterRequest(BaseModel):
     email: EmailStr
     password: str = Field(..., min_length=8, max_length=128, description="Minimum 8 characters")
@@ -16,10 +23,7 @@ class UserRegisterRequest(BaseModel):
     @field_validator("full_name")
     @classmethod
     def validate_full_name(cls, v: str) -> str:
-        clean = v.strip()
-        if len(clean) < 2:
-            raise ValueError("Full name must contain at least 2 non-whitespace characters.")
-        return clean
+        return _clean_full_name(v)
 
 
 class UserLoginRequest(BaseModel):
@@ -46,6 +50,21 @@ class TokenResponse(BaseModel):
     user: UserResponse
 
 
+class BootstrapStatusResponse(BaseModel):
+    needs_admin_setup: bool
+
+
+class BootstrapAdminRequest(BaseModel):
+    email: EmailStr
+    password: str = Field(..., min_length=8, max_length=128, description="Minimum 8 characters")
+    full_name: str = Field(default="Organization Admin", min_length=2, max_length=100)
+
+    @field_validator("full_name")
+    @classmethod
+    def validate_full_name(cls, v: str) -> str:
+        return _clean_full_name(v)
+
+
 class UserCreateAdminRequest(BaseModel):
     email: EmailStr
     password: str = Field(..., min_length=8, max_length=128)
@@ -55,10 +74,7 @@ class UserCreateAdminRequest(BaseModel):
     @field_validator("full_name")
     @classmethod
     def validate_full_name(cls, v: str) -> str:
-        clean = v.strip()
-        if len(clean) < 2:
-            raise ValueError("Full name must contain at least 2 non-whitespace characters.")
-        return clean
+        return _clean_full_name(v)
 
 
 class UserRoleUpdateRequest(BaseModel):

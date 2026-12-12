@@ -16,6 +16,9 @@ class Settings(BaseSettings):
     ENVIRONMENT: str = "development"
     DEBUG: bool = True
     SEED_DEMO_DATA: bool = True
+    INITIAL_ADMIN_EMAIL: str = ""
+    INITIAL_ADMIN_PASSWORD: str = ""
+    INITIAL_ADMIN_FULL_NAME: str = "Organization Admin"
 
     API_V1_STR: str = "/api/v1"
 

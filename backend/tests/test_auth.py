@@ -253,3 +253,111 @@ def test_deactivated_user_cannot_login(client):
     assert login_res.status_code == 403
     assert login_res.json()["error"]["code"] == "FORBIDDEN"
 
+
+def test_bootstrap_status_when_admin_exists(client):
+    """Verifies /bootstrap-status reports needs_admin_setup=False when an admin exists."""
+    response = client.get("/api/v1/auth/bootstrap-status")
+    assert response.status_code == 200
+    assert response.json() == {"needs_admin_setup": False}
+
+
+def test_bootstrap_admin_forbidden_when_admin_exists(client):
+    """Verifies /bootstrap-admin returns 403 when an admin account already exists."""
+    response = client.post(
+        "/api/v1/auth/bootstrap-admin",
+        json={
+            "email": f"extra_admin_{uuid.uuid4().hex[:8]}@veriqra.ai",
+            "password": "SecurePassword123!",
+            "full_name": "Extra Admin",
+        },
+    )
+    assert response.status_code == 403
+    data = response.json()
+    assert data["success"] is False
+    assert data["error"]["code"] == "FORBIDDEN"
+
+
+def test_bootstrap_initial_admin_when_empty():
+    """Verifies bootstrap flow on an empty DB: service + /bootstrap-status + /bootstrap-admin."""
+    from fastapi.testclient import TestClient
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from sqlalchemy.pool import StaticPool
+    from app.api.deps import get_db
+    from app.core.database import Base
+    from app.core.errors import ForbiddenError
+    from app.main import app
+    from app.models.user import UserRole
+    from app.services.user_service import bootstrap_initial_admin, has_any_admin
+
+    engine = create_engine(
+        "sqlite:///:memory:",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+    Base.metadata.create_all(bind=engine)
+
+    # 1. Service-level bootstrap on empty DB
+    with TestingSessionLocal() as db:
+        assert has_any_admin(db) is False
+        admin = bootstrap_initial_admin(
+            db,
+            email="first.admin@veriqra.ai",
+            password="SecurePassword123!",
+            full_name="First Org Admin",
+        )
+        assert admin.email == "first.admin@veriqra.ai"
+        assert admin.role == UserRole.ADMIN
+        assert admin.is_active is True
+        assert has_any_admin(db) is True
+
+        with pytest.raises(ForbiddenError):
+            bootstrap_initial_admin(
+                db,
+                email="second.admin@veriqra.ai",
+                password="SecurePassword123!",
+                full_name="Second Admin",
+            )
+
+    # 2. Endpoint-level /bootstrap-status and /bootstrap-admin on a fresh empty DB
+    Base.metadata.drop_all(bind=engine)
+    Base.metadata.create_all(bind=engine)
+
+    def override_get_db():
+        db = TestingSessionLocal()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        endpoint_client = TestClient(app, raise_server_exceptions=False)
+        status_res = endpoint_client.get("/api/v1/auth/bootstrap-status")
+        assert status_res.status_code == 200
+        assert status_res.json() == {"needs_admin_setup": True}
+
+        create_res = endpoint_client.post(
+            "/api/v1/auth/bootstrap-admin",
+            json={
+                "email": "render.admin@veriqra.ai",
+                "password": "SecurePassword123!",
+                "full_name": "Render Admin",
+            },
+        )
+        assert create_res.status_code == 201
+        created = create_res.json()
+        assert "access_token" in created
+        assert created["user"]["email"] == "render.admin@veriqra.ai"
+        assert created["user"]["role"] == "admin"
+        assert created["user"]["is_active"] is True
+
+        status_after = endpoint_client.get("/api/v1/auth/bootstrap-status")
+        assert status_after.status_code == 200
+        assert status_after.json() == {"needs_admin_setup": False}
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+        engine.dispose()
+
+

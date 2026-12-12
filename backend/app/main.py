@@ -9,7 +9,12 @@ from app.core.database import check_database_connection, engine, SessionLocal, B
 from app.core.errors import register_error_handlers
 from app.api.v1.api import api_router
 from app.models import user, workspace, submission, governance  # Ensure all models are imported for metadata
-from app.services.user_service import seed_default_users, get_user_by_email
+from app.services.user_service import (
+    seed_default_users,
+    get_user_by_email,
+    has_any_admin,
+    bootstrap_initial_admin,
+)
 from app.services.workspace_service import seed_default_workspaces
 from app.services.submission_service import seed_default_submissions
 
@@ -29,6 +34,15 @@ async def lifespan(app: FastAPI):
             if admin:
                 seed_default_workspaces(db_session, admin)
                 seed_default_submissions(db_session, admin)
+    if settings.INITIAL_ADMIN_EMAIL.strip() and settings.INITIAL_ADMIN_PASSWORD:
+        with SessionLocal() as db_session:
+            if not has_any_admin(db_session):
+                bootstrap_initial_admin(
+                    db_session,
+                    email=settings.INITIAL_ADMIN_EMAIL.strip(),
+                    password=settings.INITIAL_ADMIN_PASSWORD,
+                    full_name=settings.INITIAL_ADMIN_FULL_NAME,
+                )
 
     db_health = check_database_connection()
     logger.info(

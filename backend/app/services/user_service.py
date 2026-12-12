@@ -21,6 +21,30 @@ def get_all_users(db: Session) -> List[User]:
     return db.query(User).order_by(User.created_at.desc()).all()
 
 
+def has_any_admin(db: Session) -> bool:
+    """Returns True if at least one administrator account exists."""
+    return db.query(User).filter(User.role == UserRole.ADMIN).first() is not None
+
+
+def bootstrap_initial_admin(
+    db: Session,
+    email: str,
+    password: str,
+    full_name: str = "Organization Admin",
+) -> User:
+    """Create the first active ADMIN account when no administrator exists yet."""
+    if has_any_admin(db):
+        raise ForbiddenError("Initial administrator has already been configured.")
+    resolved_name = (full_name or "").strip() or "Organization Admin"
+    return _create_user_record(
+        db=db,
+        email=email,
+        password=password,
+        full_name=resolved_name,
+        role=UserRole.ADMIN,
+    )
+
+
 def _create_user_record(
     db: Session,
     email: str,

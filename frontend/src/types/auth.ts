@@ -23,6 +23,16 @@ export interface RegisterData {
   role?: UserRole;
 }
 
+export interface BootstrapStatusResponse {
+  needs_admin_setup: boolean;
+}
+
+export interface BootstrapAdminData {
+  email: string;
+  password: string;
+  full_name: string;
+}
+
 export interface TokenResponse {
   access_token: string;
   token_type: string;
@@ -37,7 +47,8 @@ export interface AuthContextType {
   login: (credentials: LoginCredentials) => Promise<void>;
   register: (data: RegisterData) => Promise<void>;
   logout: () => void;
-  quickLogin: (email: string) => Promise<void>;
+  bootstrapStatus: () => Promise<BootstrapStatusResponse>;
+  bootstrapAdmin: (data: BootstrapAdminData) => Promise<void>;
   refreshUser: () => Promise<void>;
 }
 
